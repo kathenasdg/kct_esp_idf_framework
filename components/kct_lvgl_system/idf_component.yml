@@ -1,0 +1,15 @@
+#
+# File: components/kct_lvgl_system/idf_component.yml
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+
+# ESP-IDF Component Manager fetches LVGL 9 when this component is used.
+# The framework does not duplicate or bundle third-party LVGL source.
+dependencies:
+  lvgl/lvgl:
+    version: "^9.0.0"
+
+# End of file.

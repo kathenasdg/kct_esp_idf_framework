@@ -1,0 +1,61 @@
+#
+# File: components/kct_device_configuration/devices/mcu_controller_boards/keyestudio_esp32_s3_pro.yaml
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+
+# Keyestudio ESP32-S3 Pro, KS5034 profile.
+
+device:
+  id: keyestudio_esp32_s3_pro
+  name: Keyestudio ESP32-S3 Pro
+  manufacturer: Keyestudio
+  model: KS5034
+  revision: ""
+  chip: ESP32-S3
+  module: ESP32-S3-WROOM-1-N16R8
+  profile: keyestudio_esp32_s3_pro
+
+# Wireless capabilities describe the board, not a running radio.
+# auto checks the running chip. Wi-Fi passwords do not belong in this file.
+wireless:
+  wifi: supported
+  bluetooth_classic: not_supported
+  bluetooth_ble: supported
+  esp_now: supported
+
+# Choose the SD-card SPI controller explicitly, independently of pin counts.
+# Use none where the board has no documented SD-card bus.
+storage:
+  sd_card_spi_host: spi3
+
+requirements:
+  minimum_flash_bytes: 0
+  minimum_accessible_psram_bytes: 0
+
+pins:
+  digital: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]
+  analog: [-1, -1, -1, -1, -1, -1]
+  i2c_sda: -1
+  i2c_scl: -1
+  spi_cs: 39
+  spi_sck: 37
+  spi_mosi: 35
+  spi_miso: 36
+  uart_tx: -1
+  uart_rx: -1
+  onboard_led: 45
+
+fixed_gpio:
+  rgb_led_data: 45
+  current_sense_output: 1
+  sd_card_chip_select: 39
+  sd_card_command: 35
+  sd_card_clock: 37
+  sd_card_data_zero: 36
+  usb_data_plus: 20
+  usb_data_minus: 19
+
+# End of file.

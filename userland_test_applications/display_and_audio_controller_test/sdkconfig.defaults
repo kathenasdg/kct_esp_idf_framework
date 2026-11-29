@@ -1,0 +1,29 @@
+#
+# File: userland_test_applications/display_and_audio_controller_test/sdkconfig.defaults
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+
+# Enable both decoders and the Ogg container parser used by the example.
+CONFIG_AUDIO_DECODER_MP3_SUPPORT=y
+CONFIG_AUDIO_DECODER_VORBIS_SUPPORT=y
+CONFIG_AUDIO_SIMPLE_DEC_OGG_SUPPORT=y
+
+# The demonstration does not need other audio decoders. Keeping them disabled
+# avoids linking unnecessary codecs into this simple firmware application.
+CONFIG_AUDIO_DECODER_AAC_SUPPORT=n
+CONFIG_AUDIO_DECODER_G711_SUPPORT=n
+CONFIG_AUDIO_DECODER_AMRNB_SUPPORT=n
+CONFIG_AUDIO_DECODER_AMRWB_SUPPORT=n
+CONFIG_AUDIO_DECODER_FLAC_SUPPORT=n
+CONFIG_AUDIO_DECODER_OPUS_SUPPORT=n
+CONFIG_AUDIO_DECODER_ADPCM_SUPPORT=n
+CONFIG_AUDIO_DECODER_ALAC_SUPPORT=n
+CONFIG_AUDIO_DECODER_PCM_SUPPORT=n
+CONFIG_AUDIO_DECODER_SBC_SUPPORT=n
+CONFIG_AUDIO_DECODER_LC3_SUPPORT=n
+CONFIG_AUDIO_DECODER_G722_SUPPORT=n
+
+# End of file.

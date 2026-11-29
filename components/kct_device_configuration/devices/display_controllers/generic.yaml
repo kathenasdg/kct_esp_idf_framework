@@ -1,0 +1,77 @@
+#
+# File: components/kct_device_configuration/devices/display_controllers/generic.yaml
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+
+# Generic profile.
+
+device:
+  id: generic
+  name: Generic touch/display device
+  manufacturer: ""
+  model: Generic
+  revision: ""
+  chip: any
+  module: ""
+  integrated_controller: 0
+
+display:
+  controller: unknown
+  interface: unknown
+  width: 0
+  height: 0
+  rotation: 0
+  chip_select_gpio: -1
+  clock_gpio: -1
+  data_out_gpio: -1
+  data_in_gpio: -1
+  data2_gpio: -1
+  data3_gpio: -1
+  qspi_clock_hz: 0
+  qspi_host: 1
+  data_command_gpio: -1
+  reset_gpio: -1
+  backlight_gpio: -1
+  backlight_active_level: 1
+  color_inversion_enabled: 1
+  gpio_mapping_complete: 0
+
+touch:
+  controller: unknown
+  technology: unknown
+  interface: unknown
+  selection: none
+  i2c_address: -1
+  i2c_sda_gpio: -1
+  i2c_scl_gpio: -1
+  reset_gpio: -1
+  interrupt_gpio: -1
+  i2c_clock_khz: 0
+  i2c_port: 0
+  runtime_supported: 0
+
+# Audio belongs to the display board; never guess GPIOs for a template.
+# The generic profile is disabled until the exact hardware is documented.
+audio:
+  interface: none
+  output_enabled: 0
+  input_enabled: 0
+  i2s_port: 0
+  sample_rate_hz: 0
+  bits_per_sample: 0
+  channels: 0
+  bit_clock_gpio: -1
+  word_select_gpio: -1
+  data_out_gpio: -1
+  data_in_gpio: -1
+  master_clock_gpio: -1
+  amplifier_enable_gpio: -1
+  amplifier_enable_active_level: 1
+
+notes:
+  summary: Generic template; populate from the exact display and touch-controller schematic before enabling hardware.
+
+# End of file.

@@ -1,0 +1,61 @@
+#
+# File: components/kct_device_configuration/devices/mcu_controller_boards/guition_jc4827w543c.yaml
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+
+# Guition JC4827W543C profile.
+
+device:
+  id: guition_jc4827w543c
+  name: GUITION JC4827W543C 4.3-inch QSPI HMI
+  manufacturer: GUITION
+  model: JC4827W543C
+  revision: ""
+  chip: ESP32-S3
+  module: ESP32-S3-WROOM-1-N4R8
+  profile: guition_jc4827w543c
+
+# Wireless capabilities describe the board, not a running radio.
+# auto checks the running chip. Wi-Fi passwords do not belong in this file.
+wireless:
+  wifi: supported
+  bluetooth_classic: not_supported
+  bluetooth_ble: supported
+  esp_now: supported
+
+# Choose the SD-card SPI controller explicitly, independently of pin counts.
+# Use none where the board has no documented SD-card bus.
+storage:
+  sd_card_spi_host: spi3
+
+requirements:
+  minimum_flash_bytes: 4194304
+  minimum_accessible_psram_bytes: 6291456
+
+pins:
+  digital: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]
+  analog: [-1, -1, -1, -1, -1, -1]
+  i2c_sda: 8
+  i2c_scl: 4
+  spi_cs: 10
+  spi_sck: 12
+  spi_mosi: 11
+  spi_miso: 13
+  uart_tx: 17
+  uart_rx: 18
+  onboard_led: -1
+
+fixed_gpio:
+  rgb_led_data: -1
+  current_sense_output: -1
+  sd_card_chip_select: 10
+  sd_card_command: 11
+  sd_card_clock: 12
+  sd_card_data_zero: 13
+  usb_data_plus: 20
+  usb_data_minus: 19
+
+# End of file.

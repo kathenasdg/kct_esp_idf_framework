@@ -1,0 +1,61 @@
+#
+# File: components/kct_device_configuration/devices/mcu_controller_boards/waveshare_esp32_s3_touch_lcd_4b.yaml
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+
+# Waveshare ESP32-S3-Touch-LCD-4B profile.
+
+device:
+  id: waveshare_esp32_s3_touch_lcd_4b
+  name: Waveshare ESP32-S3-Touch-LCD-4B
+  manufacturer: Waveshare
+  model: ESP32-S3-Touch-LCD-4B
+  revision: ""
+  chip: ESP32-S3
+  module: ESP32-S3-WROOM-1-N16R8
+  profile: waveshare_esp32_s3_touch_lcd_4b
+
+# Wireless capabilities describe the board, not a running radio.
+# auto checks the running chip. Wi-Fi passwords do not belong in this file.
+wireless:
+  wifi: supported
+  bluetooth_classic: not_supported
+  bluetooth_ble: supported
+  esp_now: supported
+
+# Choose the SD-card SPI controller explicitly, independently of pin counts.
+# Use none where the board has no documented SD-card bus.
+storage:
+  sd_card_spi_host: none
+
+requirements:
+  minimum_flash_bytes: 16777216
+  minimum_accessible_psram_bytes: 6291456
+
+pins:
+  digital: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]
+  analog: [-1, -1, -1, -1, -1, -1]
+  i2c_sda: 47
+  i2c_scl: 48
+  spi_cs: -1
+  spi_sck: -1
+  spi_mosi: -1
+  spi_miso: -1
+  uart_tx: -1
+  uart_rx: -1
+  onboard_led: -1
+
+fixed_gpio:
+  rgb_led_data: -1
+  current_sense_output: -1
+  sd_card_chip_select: -1
+  sd_card_command: -1
+  sd_card_clock: -1
+  sd_card_data_zero: -1
+  usb_data_plus: 20
+  usb_data_minus: 19
+
+# End of file.

@@ -1,0 +1,53 @@
+#
+# File: userland_test_applications_doxyfile
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+#------------------------------------------------------------------------------
+# Project related configuration options
+#------------------------------------------------------------------------------
+
+PROJECT_NAME = "Kathenas Control Technologies (KCT) ESP-IDF Framework"
+PROJECT_NUMBER = "2026.11.144.0"
+
+PROJECT_BRIEF = "Example ESP-IDF applications and their implementation"
+
+INPUT = userland_test_applications
+
+OUTPUT_DIRECTORY = documentation/userland_test_applications
+
+# Optimise output specifically for C (removes C++ class terminology)
+OPTIMIZE_OUTPUT_FOR_C  = yes
+
+# Treat a block of /// comments as a brief description (optional)
+MULTILINE_CPP_IS_BRIEF = yes
+
+# Aliases to cover *.c *.h header comment block.
+ALIASES = "Developer:=@author"
+ALIASES = "License:=@license"
+
+#------------------------------------------------------------------------------
+# Build related configuration options
+#------------------------------------------------------------------------------
+
+EXTRACT_ALL = yes
+EXTRACT_STATIC = yes
+
+#------------------------------------------------------------------------------
+# Configuration options related to the input files
+#------------------------------------------------------------------------------
+
+FILE_PATTERNS = *.c *.h
+RECURSIVE = yes
+
+#------------------------------------------------------------------------------
+# Configuration options related to the HTML and LaTeX output
+#------------------------------------------------------------------------------
+
+GENERATE_HTML = yes
+HTML_OUTPUT = html
+GENERATE_LATEX = no
+
+# End of file.

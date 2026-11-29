@@ -1,0 +1,13 @@
+#
+# File: userland_test_applications/lvgl_colorworks/sdkconfig.defaults
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+
+# LVGL runs on the main task. The larger stack leaves room for its renderer;
+# monitor the high-water mark on the actual board before reducing it.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=24576
+
+# End of file.

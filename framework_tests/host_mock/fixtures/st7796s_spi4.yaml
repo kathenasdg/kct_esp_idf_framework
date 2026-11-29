@@ -1,0 +1,59 @@
+#
+# File: framework_tests/host_mock/fixtures/st7796s_spi4.yaml
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+
+# Illustrative wiring for generator tests only; not a hardware board.
+
+device:
+  id: generic
+  name: Host-only SPI4 test profile
+  manufacturer: ""
+  model: ST7796S host fixture
+  revision: ""
+  chip: ESP32-S3
+  module: ""
+  integrated_controller: 0
+
+display:
+  controller: ST7796S
+  interface: SPI4
+  width: 320
+  height: 480
+  rotation: 0
+  chip_select_gpio: 15
+  clock_gpio: 16
+  data_out_gpio: 17
+  data_in_gpio: -1
+  data2_gpio: -1
+  data3_gpio: -1
+  qspi_clock_hz: 10000000
+  qspi_host: 1
+  data_command_gpio: 18
+  reset_gpio: -1
+  backlight_gpio: -1
+  backlight_active_level: 1
+  color_inversion_enabled: 0
+  gpio_mapping_complete: 1
+
+touch:
+  controller: unknown
+  technology: unknown
+  interface: unknown
+  selection: none
+  i2c_address: -1
+  i2c_sda_gpio: -1
+  i2c_scl_gpio: -1
+  reset_gpio: -1
+  interrupt_gpio: -1
+  i2c_clock_khz: 0
+  i2c_port: 0
+  runtime_supported: 0
+
+notes:
+  summary: Build-only SPI4 fixture. GPIOs are illustrative, not real board wiring.
+
+# End of file.

@@ -1,0 +1,78 @@
+#
+# File: components/kct_device_configuration/devices/display_controllers/guition_jc4827w543c.yaml
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+
+# Guition JC4827W543C profile.
+
+device:
+  id: guition_jc4827w543c
+  name: GUITION JC4827W543C 4.3-inch QSPI HMI
+  manufacturer: GUITION
+  model: JC4827W543C
+  revision: ""
+  chip: ESP32-S3
+  module: ESP32-S3-WROOM-1-N4R8
+  integrated_controller: 1
+
+display:
+  controller: NV3041A
+  interface: QSPI
+  width: 480
+  height: 272
+  rotation: 0 # Supported: 0 and 180 degrees; unsupported: 90 and 270 degrees (NV3041A QSPI).
+  chip_select_gpio: 45
+  clock_gpio: 47
+  data_out_gpio: 21
+  data_in_gpio: 48
+  data2_gpio: 40
+  data3_gpio: 39
+  qspi_clock_hz: 20000000
+  qspi_host: 1
+  data_command_gpio: -1
+  reset_gpio: -1
+  backlight_gpio: 1
+  backlight_active_level: 1
+  color_inversion_enabled: 1
+  gpio_mapping_complete: 1
+
+touch:
+  controller: GT911
+  technology: capacitive
+  interface: I2C
+  selection: gt911
+  i2c_address: 93 # 0x5D
+  i2c_sda_gpio: 8
+  i2c_scl_gpio: 4
+  reset_gpio: 38
+  interrupt_gpio: 3
+  i2c_clock_khz: 100
+  i2c_port: 0
+  runtime_supported: 1
+
+# Audio belongs to the display board; never guess GPIOs for a template.
+# The onboard NS4168 is a mono I2S amplifier; use stereo bus slots and
+# duplicate mono samples to left and right if both should sound identical.
+audio:
+  interface: I2S
+  output_enabled: 1
+  input_enabled: 0
+  i2s_port: 0
+  sample_rate_hz: 44100
+  bits_per_sample: 16
+  channels: 2
+  bit_clock_gpio: 42
+  word_select_gpio: 2
+  data_out_gpio: 41
+  data_in_gpio: -1
+  master_clock_gpio: -1
+  amplifier_enable_gpio: -1
+  amplifier_enable_active_level: 1
+
+notes:
+  summary: JC4827W543C NV3041A QSPI display and GT911 touch with GPIO reset/address selection. GPIO45 is a strapping pin; verify hardware revision.
+
+# End of file.

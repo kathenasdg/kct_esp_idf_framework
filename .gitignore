@@ -1,0 +1,18 @@
+# Hidden folders.
+.vscode
+
+# Folders
+build
+managed_components
+
+# Hidden files.
+.DS_Store
+
+# Files.
+dependencies.lock
+sdkconfig
+sdkconfig.old
+sdkconfig.release
+sdkconfig.debug
+sdkconfig.release.old
+sdkconfig.debug.old

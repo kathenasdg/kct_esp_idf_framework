@@ -1,0 +1,80 @@
+#
+# File: components/kct_device_configuration/devices/display_controllers/waveshare_esp32_s3_touch_lcd_4b.yaml
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+
+# Source: Waveshare ESP32-S3-Touch-LCD-4B board BSP and pin mapping.
+# The serial addresses below are TCA9554 EXIO pins, NOT ESP32 GPIOs.
+# The display driver supplies the fixed 480 by 480 RGB timing and GPIO map.
+
+device:
+  id: waveshare_esp32_s3_touch_lcd_4b
+  name: Waveshare ESP32-S3-Touch-LCD-4B
+  manufacturer: Waveshare
+  model: ESP32-S3-Touch-LCD-4B
+  revision: ""
+  chip: ESP32-S3
+  module: ESP32-S3-WROOM-1-N16R8
+  integrated_controller: 1
+
+display:
+  controller: ST7701S
+  interface: RGB
+  width: 480
+  height: 480
+  rotation: 0
+  chip_select_gpio: 0 # TCA9554 EXIO0, NOT ESP GPIO0.
+  clock_gpio: 2 # TCA9554 EXIO2, NOT ESP GPIO2.
+  data_out_gpio: 1 # TCA9554 EXIO1, NOT ESP GPIO1.
+  data_in_gpio: -1
+  data2_gpio: -1
+  data3_gpio: -1
+  qspi_clock_hz: 0
+  qspi_host: 1
+  data_command_gpio: -1
+  reset_gpio: -1
+  backlight_gpio: 4
+  backlight_active_level: 0
+  color_inversion_enabled: 0
+  gpio_mapping_complete: 1
+
+touch:
+  controller: GT911
+  technology: capacitive
+  interface: I2C
+  selection: gt911
+  i2c_address: 20 # 0x14; selected by EXIO5/EXIO6 reset sequencing.
+  i2c_sda_gpio: 47
+  i2c_scl_gpio: 48
+  reset_gpio: -1 # Reset is driven through TCA9554 EXIO5.
+  interrupt_gpio: -1 # Interrupt is driven through TCA9554 EXIO6.
+  i2c_clock_khz: 100
+  i2c_port: 0
+  runtime_supported: 1
+
+# The onboard ES8311 is the playback DAC; ES7210 microphone input is separate.
+# The speaker amplifier is enabled on TCA9554 EXIO3, not an MCU GPIO.
+audio:
+  interface: I2S
+  codec: ES8311
+  output_enabled: 1
+  input_enabled: 0
+  i2s_port: 0
+  sample_rate_hz: 48000
+  bits_per_sample: 16
+  channels: 1
+  bit_clock_gpio: 16
+  word_select_gpio: 7
+  data_out_gpio: 6
+  data_in_gpio: -1
+  master_clock_gpio: 5
+  amplifier_enable_gpio: -1
+  amplifier_enable_active_level: 1
+
+notes:
+  summary: RGB ST7701S, GT911 and ES8311 share TCA9554 and I2C.
+
+# End of file.

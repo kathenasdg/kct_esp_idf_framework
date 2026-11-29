@@ -1,0 +1,14 @@
+#
+# File: userland_test_applications/lvgl_gui_overkill/sdkconfig.defaults
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+
+# LVGL draws on app_main in this showcase. Its software renderer needs more
+# stack than the usual ESP-IDF main task. This is a starting safety margin;
+# measure stack use on each display and firmware configuration.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=24576
+
+# End of file.

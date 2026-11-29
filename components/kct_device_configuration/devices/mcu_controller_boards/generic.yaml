@@ -1,0 +1,61 @@
+#
+# File: components/kct_device_configuration/devices/mcu_controller_boards/generic.yaml
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+
+# Generic profile.
+
+device:
+  id: generic
+  name: Generic controller board
+  manufacturer: ""
+  model: Generic
+  revision: ""
+  chip: any
+  module: ""
+  profile: generic
+
+# Wireless capabilities describe the board, not a running radio.
+# auto checks the running chip. Wi-Fi passwords do not belong in this file.
+wireless:
+  wifi: auto
+  bluetooth_classic: auto
+  bluetooth_ble: auto
+  esp_now: auto
+
+# Choose the SD-card SPI controller explicitly, independently of pin counts.
+# Use none where the board has no documented SD-card bus.
+storage:
+  sd_card_spi_host: none
+
+requirements:
+  minimum_flash_bytes: 0
+  minimum_accessible_psram_bytes: 0
+
+pins:
+  digital: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]
+  analog: [-1, -1, -1, -1, -1, -1]
+  i2c_sda: -1
+  i2c_scl: -1
+  spi_cs: -1
+  spi_sck: -1
+  spi_mosi: -1
+  spi_miso: -1
+  uart_tx: -1
+  uart_rx: -1
+  onboard_led: -1
+
+fixed_gpio:
+  rgb_led_data: -1
+  current_sense_output: -1
+  sd_card_chip_select: -1
+  sd_card_command: -1
+  sd_card_clock: -1
+  sd_card_data_zero: -1
+  usb_data_plus: -1
+  usb_data_minus: -1
+
+# End of file.

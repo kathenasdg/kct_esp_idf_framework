@@ -1,0 +1,13 @@
+#
+# File: userland_test_applications/motion_control_test/sdkconfig.defaults
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+
+# LVGL renders from app_main. Leave room for its software renderer while
+# the separate motion task keeps a regular 20 ms simulation update.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=16384
+
+# End of file.

@@ -1,0 +1,15 @@
+#
+# File: userland_test_applications/display_and_audio_controller_test/main/idf_component.yml
+#
+# Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+#
+# License: GPL-3.0-or-later
+#
+
+# Pin the decoder version for repeatable releases. ESP-IDF's component manager
+# downloads it during configure, including its supported ESP32-S3 libraries.
+dependencies:
+  espressif/esp_audio_codec:
+    version: "2.6.2"
+
+# End of file.

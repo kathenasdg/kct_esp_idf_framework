@@ -1,0 +1,197 @@
+<!--
+File: documentation/technical/kct_build_configuration.md
+
+Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+
+License: GPL-3.0-or-later
+-->
+
+# KCT ESP-IDF build configuration
+
+## Purpose
+
+The framework's independent ESP-IDF examples use a single CMake setting to
+choose a development-friendly Debug build or a performance-optimised Release
+build. This is an application build setting, not a runtime device feature.
+
+All examples include `cmake/kct_build_configuration.cmake` before the ESP-IDF
+`project.cmake` file and call `kct_build_configuration_verify()` immediately
+after `project()`. Standalone applications using the framework's components may
+use the same arrangement; the components themselves do not impose a build mode.
+
+## Build modes
+
+| Setting | Debug (default) | Release |
+| --- | --- | --- |
+| `KCT_BUILD_TYPE` | `debug` | `release` |
+| Application optimisation | ESP-IDF `-Og` | ESP-IDF `-O2` |
+| Bootloader optimisation | ESP-IDF `-Og` | ESP-IDF `-O2` |
+| Default logging level | Debug | Warning |
+| Assertions | Enabled | Enabled |
+| LVGL demos/examples | Disabled by default | Disabled by default |
+| ESP-IDF configuration file | `sdkconfig` | `sdkconfig.release` |
+| ESP-IDF defaults overlay | `cmake/sdkconfig.debug.defaults` | `cmake/sdkconfig.release.defaults` |
+
+These modes use ESP-IDF's Kconfig compiler options rather than overriding the
+compiler flags in each component. ESP-IDF continues to generate the normal
+debug symbols for the firmware, including for Release. Release does **not**
+disable assertions. Its reduced logging limits routine information-level
+messages, while retaining warnings and errors.
+
+## Using the switch
+
+From the directory of any example:
+
+```sh
+# Configure and build Debug (the default for a fresh build).
+idf.py build
+
+# Choose Release explicitly.
+idf.py -DKCT_BUILD_TYPE=release build
+
+# Return to Debug explicitly.
+idf.py -DKCT_BUILD_TYPE=debug build
+```
+
+CMake remembers the selected mode. An ordinary `idf.py build` continues using
+the last mode selected in that build directory; omitting the argument does not
+reset a cached Release choice. Mode values are case-insensitive, but the only
+accepted names are `debug` and `release`. Any other value is rejected during
+CMake configuration.
+
+For distinct output directories, use:
+
+```sh
+idf.py -B build/debug -DKCT_BUILD_TYPE=debug build
+idf.py -B build/release -DKCT_BUILD_TYPE=release build
+```
+
+Each build directory has its own CMake cache and compiled output. The Debug
+configuration is stored in the example's original `sdkconfig` file, preserving
+existing Debug configuration choices. The Release configuration is stored in
+`sdkconfig.release`. Neither configuration is part of the framework archive.
+Both generated files are ignored by Git and removable using the framework's
+`clean_build_artifacts.zsh` script.
+
+## Profile selection and existing application settings
+
+The build mode does not change the independent profile selectors:
+
+```sh
+idf.py -DKCT_BUILD_TYPE=release \
+       -DKCT_DEVICE_CONFIGURATION_DEVICE=guition_jc4827w543c \
+       -DKCT_MCU_CONTROLLER_BOARDS_DEVICE=guition_jc4827w543c \
+       build
+```
+
+Before flashing Release firmware, review its target, flash/PSRAM, partition,
+security and hardware settings with `idf.py menuconfig` in the selected mode.
+New Release configurations start from ESP-IDF and project defaults, not from
+changes previously saved only in the Debug `sdkconfig` file. A shared
+`'sdkconfig.defaults'` can be used for settings that must apply to both modes;
+the mode-specific defaults file is applied last. Explicitly provided
+`SDKCONFIG_DEFAULTS` lists are preserved and extended by the KCT mode overlay.
+
+ESP-IDF applies defaults only to new or previously unspecified settings.
+An existing Debug `sdkconfig` that selects anything other than `-Og` for
+**either** the application or bootloader is rejected with a fatal CMake
+error. The error identifies the specific Kconfig selection that is missing.
+Release likewise rejects any optimisation choice other than `-O2` for
+**either** binary. These checks cannot be bypassed by accepting warnings.
+
+To fix a mismatch without losing other saved project configuration, inspect
+`CONFIG_COMPILER_OPTIMIZATION_*` and
+`CONFIG_BOOTLOADER_COMPILER_OPTIMIZATION_*` in the selected `sdkconfig` and
+set both optimisations to the required choice (removing conflicting selections).
+Alternatively, back up `sdkconfig` (or `sdkconfig.release` for Release), remove
+the generated configuration and regenerate it from defaults. The latter
+option will not preserve previously saved menuconfig choices.
+`idf.py fullclean` does not remove the saved configuration.
+
+## Using the shared configuration in another application
+
+Include the shared helper in the application's top-level CMake file, before
+ESP-IDF, and verify its result after declaring the project:
+
+```cmake
+cmake_minimum_required(VERSION 3.22)
+
+include("/path/to/kct_esp_idf_framework/cmake/kct_component_discovery.cmake")
+include("/path/to/kct_esp_idf_framework/cmake/kct_build_configuration.cmake")
+
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+
+project(my_kct_application)
+
+kct_build_configuration_verify()
+```
+
+The discovery helper makes all framework components available to ESP-IDF;
+only components listed by the application and their required dependencies
+are compiled. Keep application-specific `REQUIRES` entries in its `main`
+component as normal. The build helper uses the application's
+`CMAKE_SOURCE_DIR` for its configuration filenames, not the framework folder.
+
+## Optional smaller component builds
+
+Normal applications include the complete framework behaviour. If you know
+that an application will use only one display transport, you can avoid
+compiling the other display transport implementations:
+
+```sh
+idf.py -DKCT_DISPLAY_BACKENDS=qspi build
+```
+
+The available choices are `all` (the default), `qspi`, `spi`, `rgb` and
+`software_spi`. Choose `all` when your application needs different displays
+or selects a display manually. The smaller choices return a clear error if
+you try to use an excluded display transport.
+
+Applications that never check Wi-Fi, BLE or ESP-NOW readiness can also leave
+out the optional wireless driver checks:
+
+```sh
+idf.py -DKCT_ENABLE_WIRELESS_CHECKS=OFF build
+```
+
+The wireless status functions remain callable but report that their driver
+checks were not included. To restore the usual behaviour, set this option
+to `ON`. These are build options only; they do not start a radio or change
+the board's hardware capabilities. Use fresh build directories when
+comparing firmware size and build time.
+
+## Testing
+
+`framework_tests/build_all_configurations.zsh` builds supported profile and
+application combinations in Debug and Release modes. It keeps a separate
+build directory for each application and mode, and reuses unchanged compiled
+files when switching hardware profiles. This makes repeated builds faster.
+Each profile is still passed to CMake, so its generated wiring is updated.
+
+To keep build directories between runs, set `KCT_MATRIX_BUILD_ROOT` to a
+folder on your computer. To check every combination using a fresh build,
+set `KCT_MATRIX_CLEAN_EACH=1`. Clean builds take longer.
+
+The matrix and `framework_tests/ci/target_build_matrix.zsh` automatically
+use CCache when it is installed. CCache is an optional compiler cache that
+avoids recompiling unchanged source files. To disable it, set
+`IDF_CCACHE_ENABLE=0` before running either script.
+
+For example, from the framework folder:
+
+```sh
+# Reuse build files between complete matrix runs.
+KCT_MATRIX_BUILD_ROOT=/tmp/kct-build-cache \
+    zsh framework_tests/build_all_configurations.zsh
+
+# Check that every configuration also builds from an empty directory.
+KCT_MATRIX_CLEAN_EACH=1 \
+    zsh framework_tests/build_all_configurations.zsh
+```
+
+The host-side tests check CMake mode selection, invalid values, all 14
+example configurations, profile isolation and Release optimisation rules.
+An installed ESP-IDF toolchain is needed for target builds. No host-side
+configuration check proves that Release firmware runs correctly on hardware.
+
+<!-- End of file. -->
