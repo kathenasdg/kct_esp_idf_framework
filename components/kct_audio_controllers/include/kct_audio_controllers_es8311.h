@@ -11,6 +11,7 @@
 #pragma once
 
 #include "driver/i2c_master.h"
+
 #include "kct_audio_controllers.h"
 #include "kct_io_expanders_tca9554.h"
 

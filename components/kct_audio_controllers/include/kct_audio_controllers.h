@@ -15,8 +15,10 @@
 #include <stdint.h>
 
 #include "freertos/FreeRTOS.h"
+
 #include "driver/i2s_std.h"
 #include "esp_err.h"
+
 #include "kct_device_configuration_display_controllers.h"
 
 /// @brief An audio controller and the I2S channels it currently owns.

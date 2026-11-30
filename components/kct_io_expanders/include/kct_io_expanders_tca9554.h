@@ -13,11 +13,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "driver/i2c_master.h"
-#include "esp_err.h"
-
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+
+#include "driver/i2c_master.h"
+#include "esp_err.h"
 
 /// @brief Register indices on the eight-bit TCA9554 I/O expander.
 typedef enum {

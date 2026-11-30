@@ -12,10 +12,11 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "freertos/FreeRTOS.h"
+
 #include "driver/gpio.h"
 #include "driver/i2s_std.h"
 #include "esp_err.h"
-#include "freertos/FreeRTOS.h"
 
 #include "kct_audio_controllers.h"
 #include "kct_device_configuration.h"

@@ -12,6 +12,7 @@
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+
 #include "kct_audio_controllers_es8311.h"
 #include "kct_device_configuration.h"
 

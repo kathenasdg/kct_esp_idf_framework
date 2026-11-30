@@ -9,7 +9,6 @@
 ///
 
 #include "kct_io_expanders_tca9554.h"
-#include "freertos/task.h"
 
 /// @brief Read one eight-bit register without changing any output.
 static esp_err_t kct_io_expanders_tca9554_read_register(
