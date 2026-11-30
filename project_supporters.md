@@ -1,3 +1,11 @@
+<!--
+File: project_supporters.md
+
+Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+
+License: GPL-3.0-or-later
+-->
+
 # Project Supporters
 
 We would like to thank you all for your support. Your support allows us the time
@@ -20,3 +28,5 @@ see document: [contributors](documentation/contributors.md).
 Please consider donating to the developer via the image link below.
 
 [![Buy Me A Coffee](buy_me_a_coffee.png)](https://buymeacoffee.com/kathenasorg)
+
+<!-- End of file. -->

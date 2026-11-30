@@ -1,5 +1,5 @@
 <!--
-File: documentation/technical/kct_build_configuration.md
+File: kct_build_configuration.md
 
 Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 

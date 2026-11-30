@@ -1,5 +1,5 @@
 <!--
-File: documentation/technical/kct_gpio_types.md
+File: kct_gpio_types.md
 
 Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 

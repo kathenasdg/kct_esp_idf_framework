@@ -1,5 +1,5 @@
 <!--
-File: documentation/technical/kct_structure_memory.md
+File: kct_structure_memory.md
 
 Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 

@@ -1,6 +1,6 @@
 #!/bin/zsh
 #
-# File: framework_tests/host_mock/test_mock_run.zsh
+# File: test_mock_run.zsh
 #
 # Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 #

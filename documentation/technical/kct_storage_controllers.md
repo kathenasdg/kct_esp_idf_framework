@@ -1,5 +1,5 @@
 <!--
-File: documentation/technical/kct_storage_controllers.md
+File: kct_storage_controllers.md
 
 Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 

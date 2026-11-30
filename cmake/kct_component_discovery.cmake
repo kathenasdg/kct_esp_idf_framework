@@ -1,5 +1,5 @@
 #
-# File: cmake/kct_component_discovery.cmake
+# File: kct_component_discovery.cmake
 #
 # Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 #

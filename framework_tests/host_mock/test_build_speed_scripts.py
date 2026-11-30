@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 #
-# File: framework_tests/host_mock/test_build_speed_scripts.py
+# File: test_build_speed_scripts.py
 #
 # Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 #

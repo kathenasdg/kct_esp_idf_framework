@@ -1,5 +1,5 @@
 <!--
-File: documentation/technical/kct_motion_control.md
+File: kct_motion_control.md
 
 Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 

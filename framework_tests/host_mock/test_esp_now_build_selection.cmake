@@ -1,5 +1,5 @@
 #
-# File: framework_tests/host_mock/test_esp_now_build_selection.cmake
+# File: test_esp_now_build_selection.cmake
 #
 # Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 #

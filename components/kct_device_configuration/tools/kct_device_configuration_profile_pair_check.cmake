@@ -1,5 +1,5 @@
 #
-# File: components/kct_device_configuration/tools/kct_device_configuration_profile_pair_check.cmake
+# File: kct_device_configuration_profile_pair_check.cmake
 #
 # Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 #

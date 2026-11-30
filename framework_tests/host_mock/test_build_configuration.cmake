@@ -1,5 +1,5 @@
 #
-# File: framework_tests/host_mock/test_build_configuration.cmake
+# File: test_build_configuration.cmake
 #
 # Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 #

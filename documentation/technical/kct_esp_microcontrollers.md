@@ -1,5 +1,5 @@
 <!--
-File: documentation/technical/kct_esp_microcontrollers.md
+File: kct_esp_microcontrollers.md
 
 Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 

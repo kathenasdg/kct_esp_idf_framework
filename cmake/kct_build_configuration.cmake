@@ -1,5 +1,5 @@
 #
-# File: cmake/kct_build_configuration.cmake
+# File: kct_build_configuration.cmake
 #
 # Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 #

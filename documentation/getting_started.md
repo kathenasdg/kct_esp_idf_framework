@@ -1,5 +1,5 @@
 <!--
-File: documentation/getting_started.md
+File: getting_started.md
 
 Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 

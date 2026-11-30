@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 #
-# File: framework_tests/check_file_style.py
+# File: check_file_style.py
 #
 # Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 #

@@ -1,5 +1,5 @@
 <!--
-File: framework_tests/host_mock/host_mock_readme.md
+File: host_mock_readme.md
 
 Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 

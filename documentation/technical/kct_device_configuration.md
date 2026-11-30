@@ -1,5 +1,5 @@
 <!--
-File: documentation/technical/kct_device_configuration.md
+File: kct_device_configuration.md
 
 Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 

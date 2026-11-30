@@ -1,5 +1,5 @@
 #
-# File: userland_test_applications/lvgl_gui_overkill/readme_build.txt
+# File: readme_build.txt
 #
 # Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 #

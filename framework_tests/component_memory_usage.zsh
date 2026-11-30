@@ -1,6 +1,6 @@
 #!/bin/zsh
 #
-# File: framework_tests/component_memory_usage.zsh
+# File: component_memory_usage.zsh
 #
 # Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 #

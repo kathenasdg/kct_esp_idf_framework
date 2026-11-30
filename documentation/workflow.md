@@ -1,3 +1,11 @@
+<!--
+File: workflow.md
+
+Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
+
+License: GPL-3.0-or-later
+-->
+
 # Workflow
 
 Workflow for the project is in its infancy and will change in time.
@@ -25,3 +33,5 @@ Phil
 Please consider donating to the developer via the image link below.
 
 [![Buy Me A Coffee](buy_me_a_coffee.png)](https://buymeacoffee.com/kathenasorg)
+
+<!-- End of file. -->

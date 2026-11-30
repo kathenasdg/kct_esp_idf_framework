@@ -1,6 +1,6 @@
 #!/bin/zsh
 #
-# File: framework_tests/build_all_configurations.zsh
+# File: build_all_configurations.zsh
 #
 # Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 #

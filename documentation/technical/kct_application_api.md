@@ -1,5 +1,5 @@
 <!--
-File: documentation/technical/kct_application_api.md
+File: kct_application_api.md
 
 Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 

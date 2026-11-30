@@ -1,5 +1,5 @@
 <!--
-File: documentation/technical/kct_device_session.md
+File: kct_device_session.md
 
 Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 

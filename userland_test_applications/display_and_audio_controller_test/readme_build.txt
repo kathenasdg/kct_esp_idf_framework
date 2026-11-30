@@ -1,5 +1,5 @@
 #
-# File: userland_test_applications/display_and_audio_controller_test/readme_build.txt
+# File: readme_build.txt
 #
 # Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 #

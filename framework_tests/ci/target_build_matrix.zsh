@@ -1,6 +1,6 @@
 #!/bin/zsh
 #
-# File: framework_tests/ci/target_build_matrix.zsh
+# File: target_build_matrix.zsh
 #
 # Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 #

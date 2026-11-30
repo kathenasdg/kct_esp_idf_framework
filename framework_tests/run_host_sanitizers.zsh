@@ -1,6 +1,6 @@
 #!/bin/zsh
 #
-# File: framework_tests/run_host_sanitizers.zsh
+# File: run_host_sanitizers.zsh
 #
 # Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 #

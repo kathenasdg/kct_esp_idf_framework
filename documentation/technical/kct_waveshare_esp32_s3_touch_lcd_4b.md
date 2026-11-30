@@ -1,5 +1,5 @@
 <!--
-File: documentation/technical/kct_waveshare_esp32_s3_touch_lcd_4b.md
+File: kct_waveshare_esp32_s3_touch_lcd_4b.md
 
 Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 

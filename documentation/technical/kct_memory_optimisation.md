@@ -1,5 +1,5 @@
 <!--
-File: documentation/technical/kct_memory_optimisation.md
+File: kct_memory_optimisation.md
 
 Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 

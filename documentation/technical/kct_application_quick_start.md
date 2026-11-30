@@ -1,5 +1,5 @@
 <!--
-File: documentation/technical/kct_application_quick_start.md
+File: kct_application_quick_start.md
 
 Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 

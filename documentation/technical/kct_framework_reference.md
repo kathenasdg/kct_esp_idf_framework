@@ -1,5 +1,5 @@
 <!--
-File: documentation/technical/kct_framework_reference.md
+File: kct_framework_reference.md
 
 Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 

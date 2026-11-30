@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 #
-# File: framework_tests/check_line_width.py
+# File: check_line_width.py
 #
 # Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 #

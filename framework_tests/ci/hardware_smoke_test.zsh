@@ -1,6 +1,6 @@
 #!/bin/zsh
 #
-# File: framework_tests/ci/hardware_smoke_test.zsh
+# File: hardware_smoke_test.zsh
 #
 # Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 #

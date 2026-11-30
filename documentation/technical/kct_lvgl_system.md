@@ -1,5 +1,5 @@
 <!--
-File: documentation/technical/kct_lvgl_system.md
+File: kct_lvgl_system.md
 
 Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 
