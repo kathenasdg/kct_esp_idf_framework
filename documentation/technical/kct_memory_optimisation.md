@@ -148,7 +148,6 @@ an unsupported result on those targets, while other display transports remain
 available. The project's selected ESP-IDF target must still match the actual
 microcontroller before flashing.
 
-
 ## Configuration and object layout
 
 The display configuration borrows optional RGB wiring/timing settings
