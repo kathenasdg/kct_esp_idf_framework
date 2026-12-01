@@ -8,7 +8,7 @@ License: GPL-3.0-or-later
 
 # KCT ESP-IDF Framework
 
-**Current version: 2026.11.144.0**
+`Current version: 2026.11.144.0`
 
 ## What is the framework?
 
@@ -18,8 +18,7 @@ It provides reusable software for displays, touch screens, SD-card and USB
 storage, I2S audio, motor controllers, robotic movement and LVGL 9 graphics.
 Build-time YAML profiles describe supported board connections.
 
-The framework works with **ESP-IDF**,
-<a href="https://www.espressif.com" target="_blank">Espressif's</a>
+The framework works with **ESP-IDF**, [Espressif](https://www.espressif.com)
 tools for building and running ESP32 applications. You can start with a supplied
 test application, then adapt it to your own project. No previous experience with
 every hardware controller is needed, but you must use a board and wiring the
