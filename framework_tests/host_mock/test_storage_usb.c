@@ -376,7 +376,7 @@ int main(void)
     kct_storage_controllers_usb_configuration configuration = {0};
     assert(kct_storage_controllers_usb_get_default_configuration(
         &configuration) == ESP_OK);
-    assert(configuration.worker_stack_size >= 3072u);
+    assert(configuration.worker_stack_size_bytes >= 3072u);
     assert(configuration.maximum_open_files > 0u);
 
     char directory[] = "/tmp/kct-usb-host-XXXXXX";

@@ -152,12 +152,12 @@ typedef struct {
     kct_esp_microcontrollers_companion_search_status companion_search_status;
     /// @brief Error status reported by companion discovery.
     esp_err_t companion_detection_error;
+    /// @brief Last profile comparison, including identity confidence.
+    kct_mcu_controller_boards_hardware_report hardware_report;
     /// @brief Whether an external companion was required.
     bool companion_detection_required;
     bool companion_detection_attempted; ///< Whether discovery was attempted.
     bool companion_probe_ready; ///< Whether the companion transport was ready.
-    /// @brief Last profile comparison, including identity confidence.
-    kct_mcu_controller_boards_hardware_report hardware_report;
     /// @brief True only while the component is ready to accept operational API
     /// calls.
     bool initialized;

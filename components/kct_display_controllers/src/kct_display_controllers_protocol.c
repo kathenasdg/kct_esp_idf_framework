@@ -115,8 +115,8 @@ bool kct_display_controllers_protocol_validate_pins(
     if(uses_hardware_spi &&
         (configuration->controller !=
             KCT_DISPLAY_CONTROLLERS_CONTROLLER_ST7796S ||
-         configuration->qspi_clock_hertz < 1000000u ||
-         configuration->qspi_clock_hertz > 40000000u ||
+         configuration->qspi_clock_frequency_hertz < 1000000u ||
+         configuration->qspi_clock_frequency_hertz > 40000000u ||
          configuration->qspi_host > 2u)) {
         return false;
     }
@@ -125,8 +125,8 @@ bool kct_display_controllers_protocol_validate_pins(
         KCT_DISPLAY_CONTROLLERS_CONTROLLER_NV3041A &&
         configuration->controller != KCT_DISPLAY_CONTROLLERS_CONTROLLER_CO5300)
             ||
-        configuration->qspi_clock_hertz < 1000000u ||
-        configuration->qspi_clock_hertz > 40000000u ||
+        configuration->qspi_clock_frequency_hertz < 1000000u ||
+        configuration->qspi_clock_frequency_hertz > 40000000u ||
         configuration->qspi_host > 2u ||
         configuration->data_command_gpio_number != GPIO_NUM_NC)) {
             return false;

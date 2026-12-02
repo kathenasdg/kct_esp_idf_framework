@@ -55,7 +55,7 @@ static void kct_lvgl_system_flush(lv_display_t *lvgl_display,
         return;
     }
 
-    if(KCT_LVGL_ASYNC_FLUSH && !ui->rgb_direct) {
+    if(KCT_LVGL_ASYNC_FLUSH && !ui->rgb_direct_rendering_enabled) {
         kct_lvgl_system_wait_for_flush(lvgl_display);
     }
     if(ui->last_error == ESP_OK) {
@@ -64,7 +64,7 @@ static void kct_lvgl_system_flush(lv_display_t *lvgl_display,
             area->x2 >= ui->display->active_width_pixels ||
             area->y2 >= ui->display->active_height_pixels) {
             ui->last_error = ESP_ERR_INVALID_ARG;
-        } else if(ui->rgb_direct) {
+        } else if(ui->rgb_direct_rendering_enabled) {
             // In direct mode LVGL draws at native framebuffer coordinates.
             // Publish dirty rows from the exact borrowed base, not a packed
             // rectangle or a byte-swapped copy.
@@ -115,12 +115,12 @@ static void kct_lvgl_system_read_touch(lv_indev_t *input,
     // Never suppress polling during a held finger: release must be detected.
     const uint32_t now_milliseconds = kct_lvgl_system_clock_milliseconds();
     if(ui->touch_interrupt_aware && !ui->touch_was_pressed &&
-        (uint32_t)(now_milliseconds - ui->touch_last_read_milliseconds) <
+        (uint32_t)(now_milliseconds - ui->last_touch_read_milliseconds) <
             ui->touch_idle_fallback_milliseconds &&
-        gpio_get_level(ui->touch->gt911_touch_interrupt_gpio) != 0) {
+        gpio_get_level(ui->touch->gt911_interrupt_gpio_number) != 0) {
         return;
     }
-    ui->touch_last_read_milliseconds = now_milliseconds;
+    ui->last_touch_read_milliseconds = now_milliseconds;
     kct_touch_controllers_point points[1] = {0};
     size_t count = 0u;
     esp_err_t result = kct_touch_display_controller_read_touch_points(
@@ -171,7 +171,7 @@ static esp_err_t kct_lvgl_system_release_lvgl_objects(kct_lvgl_system *ui)
 
     if(KCT_LVGL_ASYNC_FLUSH) kct_lvgl_system_release_flush_buffer();
     if(ui->draw_buffer != NULL) {
-        if(ui->rgb_direct) {
+        if(ui->rgb_direct_rendering_enabled) {
             esp_err_t result = kct_display_controllers_rgb_release_framebuffer(
                 ui->display, (const uint16_t *)ui->draw_buffer);
             if(result != ESP_OK) return result;
@@ -182,7 +182,7 @@ static esp_err_t kct_lvgl_system_release_lvgl_objects(kct_lvgl_system *ui)
     }
 
     ui->draw_buffer_bytes = 0u;
-    ui->rgb_direct = false;
+    ui->rgb_direct_rendering_enabled = false;
     return ESP_OK;
 }
 
@@ -226,7 +226,7 @@ esp_err_t kct_lvgl_system_initialize(kct_lvgl_system *ui,
         if(result != ESP_OK) return result;
         ui->draw_buffer = (uint8_t *)framebuffer;
         ui->draw_buffer_bytes = buffer_size;
-        ui->rgb_direct = true;
+        ui->rgb_direct_rendering_enabled = true;
     } else {
         // Derive the automatic row count from the *actual* panel width. This
         // avoids reserving a full 128-row canvas on wide RGB565 displays.
@@ -349,14 +349,14 @@ esp_err_t kct_lvgl_system_set_touch_interrupt_aware(kct_lvgl_system *ui,
         !ui->touch->gt911_touch_interrupt_ready ||
         ui->touch->detected_touch_controller !=
             KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911 ||
-        !GPIO_IS_VALID_GPIO(ui->touch->gt911_touch_interrupt_gpio))) {
+        !GPIO_IS_VALID_GPIO(ui->touch->gt911_interrupt_gpio_number))) {
         return ESP_ERR_NOT_SUPPORTED;
     }
 
     ui->touch_interrupt_aware = enabled;
     ui->touch_idle_fallback_milliseconds =
         idle_fallback_milliseconds == 0u ? 100u : idle_fallback_milliseconds;
-    ui->touch_last_read_milliseconds = kct_lvgl_system_clock_milliseconds();
+    ui->last_touch_read_milliseconds = kct_lvgl_system_clock_milliseconds();
 
     return ESP_OK;
 }
@@ -381,7 +381,7 @@ esp_err_t kct_lvgl_system_process(kct_lvgl_system *ui, uint32_t *next_delay_mill
 
     uint32_t suggested_delay = lv_timer_handler();
     // Collect the final area too, so process() reports hardware errors.
-    if(KCT_LVGL_ASYNC_FLUSH && !ui->rgb_direct) {
+    if(KCT_LVGL_ASYNC_FLUSH && !ui->rgb_direct_rendering_enabled) {
         kct_lvgl_system_wait_for_flush(ui->lvgl_display);
     }
     if(next_delay_milliseconds != NULL) {
@@ -402,7 +402,7 @@ esp_err_t kct_lvgl_system_deinitialize(kct_lvgl_system *ui)
         return ESP_ERR_INVALID_STATE;
     }
 
-    if(KCT_LVGL_ASYNC_FLUSH && !ui->rgb_direct) {
+    if(KCT_LVGL_ASYNC_FLUSH && !ui->rgb_direct_rendering_enabled) {
         kct_lvgl_system_stop_flush_worker(ui);
     }
     esp_err_t result = kct_lvgl_system_release_lvgl_objects(ui);

@@ -123,8 +123,8 @@ static void motion_worker(void *parameter)
             .location = KCT_MOTION_JOINT_WRIST,
             .minimum_millidegrees = -45000,
             .maximum_millidegrees = 45000,
-            .maximum_speed_millidegrees_s = 90000,
-            .maximum_acceleration_millidegrees_s2 = 400000,
+            .maximum_speed_millidegrees_per_second = 90000,
+            .maximum_acceleration_millidegrees_per_second_squared = 400000,
             .permitted_tracking_error_millidegrees = 0
         },
         {
@@ -134,8 +134,8 @@ static void motion_worker(void *parameter)
             .location = KCT_MOTION_JOINT_WRIST,
             .minimum_millidegrees = -45000,
             .maximum_millidegrees = 45000,
-            .maximum_speed_millidegrees_s = 90000,
-            .maximum_acceleration_millidegrees_s2 = 400000,
+            .maximum_speed_millidegrees_per_second = 90000,
+            .maximum_acceleration_millidegrees_per_second_squared = 400000,
             .permitted_tracking_error_millidegrees = 0
         }
     };
@@ -190,7 +190,7 @@ static void motion_worker(void *parameter)
             // Change speed safely in the worker, never in the LVGL
             // callback. The next discrete step uses the new interval.
             uint32_t speed = atomic_load(&context->step_speed_requested);
-            if(speed != context->motion.step_speed_steps_s) {
+            if(speed != context->motion.step_rate_steps_per_second) {
                 result = kct_motion_control_set_step_speed(&context->motion,
                     speed);
                 if(result != ESP_OK) {

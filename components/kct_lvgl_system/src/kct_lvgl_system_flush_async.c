@@ -13,7 +13,9 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 #include "freertos/semphr.h"
+
 #include "esp_heap_caps.h"
+
 #include "kct_resource_configuration.h"
 #include "kct_lvgl_system_flush_internal.h"
 
@@ -30,8 +32,8 @@ static struct {
     SemaphoreHandle_t complete;
     uint8_t *second_buffer;
     esp_err_t result;
-    bool pending;
     kct_lvgl_system *ui;
+    bool pending;
 } kct_lvgl_async;
 
 /// @brief Worker touches hardware only; LVGL remains owned by its task.

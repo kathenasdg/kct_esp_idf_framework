@@ -156,10 +156,10 @@ esp_err_t kct_storage_controllers_sdcard_get_default_configuration(
     configuration->mount_point =
         kct_storage_controllers_sdcard_default_mount_point;
     configuration->host_id = SPI2_HOST;
-    configuration->chip_select_gpio = GPIO_NUM_NC;
-    configuration->clock_gpio = GPIO_NUM_NC;
-    configuration->mosi_gpio = GPIO_NUM_NC;
-    configuration->miso_gpio = GPIO_NUM_NC;
+    configuration->chip_select_gpio_number = GPIO_NUM_NC;
+    configuration->clock_gpio_number = GPIO_NUM_NC;
+    configuration->mosi_gpio_number = GPIO_NUM_NC;
+    configuration->miso_gpio_number = GPIO_NUM_NC;
     configuration->maximum_open_files =
         KCT_STORAGE_CONTROLLERS_SDCARD_DEFAULT_OPEN_FILES;
 
@@ -191,29 +191,32 @@ esp_err_t kct_storage_controllers_sdcard_initialize(
         configuration->mount_point) ||
         configuration->maximum_open_files == 0u ||
         !kct_storage_controllers_sdcard_gpio_is_valid(
-            configuration->chip_select_gpio, true) ||
+            configuration->chip_select_gpio_number, true) ||
         !kct_storage_controllers_sdcard_gpio_is_valid(
-            configuration->clock_gpio, true) ||
+            configuration->clock_gpio_number, true) ||
         !kct_storage_controllers_sdcard_gpio_is_valid(
-            configuration->mosi_gpio, true) ||
+            configuration->mosi_gpio_number, true) ||
         !kct_storage_controllers_sdcard_gpio_is_valid(
-            configuration->miso_gpio, false)) {
+            configuration->miso_gpio_number, false)) {
         return ESP_ERR_INVALID_ARG;
     }
 
-    if(configuration->chip_select_gpio == configuration->clock_gpio ||
-        configuration->chip_select_gpio == configuration->mosi_gpio ||
-        configuration->chip_select_gpio == configuration->miso_gpio ||
-        configuration->clock_gpio == configuration->mosi_gpio ||
-        configuration->clock_gpio == configuration->miso_gpio ||
-        configuration->mosi_gpio == configuration->miso_gpio) {
+    if(configuration->chip_select_gpio_number ==
+        configuration->clock_gpio_number ||
+        configuration->chip_select_gpio_number ==
+            configuration->mosi_gpio_number ||
+        configuration->chip_select_gpio_number ==
+            configuration->miso_gpio_number ||
+        configuration->clock_gpio_number == configuration->mosi_gpio_number ||
+        configuration->clock_gpio_number == configuration->miso_gpio_number ||
+        configuration->mosi_gpio_number == configuration->miso_gpio_number) {
         return ESP_ERR_INVALID_ARG;
     }
 
     spi_bus_config_t bus_config = {
-        .mosi_io_num = configuration->mosi_gpio,
-        .miso_io_num = configuration->miso_gpio,
-        .sclk_io_num = configuration->clock_gpio,
+        .mosi_io_num = configuration->mosi_gpio_number,
+        .miso_io_num = configuration->miso_gpio_number,
+        .sclk_io_num = configuration->clock_gpio_number,
         .quadwp_io_num = GPIO_NUM_NC,
         .quadhd_io_num = GPIO_NUM_NC,
         .max_transfer_sz = 0
@@ -242,7 +245,7 @@ esp_err_t kct_storage_controllers_sdcard_initialize(
 
     sdspi_device_config_t slot = SDSPI_DEVICE_CONFIG_DEFAULT();
     slot.host_id = configuration->host_id;
-    slot.gpio_cs = configuration->chip_select_gpio;
+    slot.gpio_cs = configuration->chip_select_gpio_number;
 
     esp_vfs_fat_mount_config_t filesystem = {
         .format_if_mount_failed = false,
@@ -305,13 +308,13 @@ esp_err_t kct_storage_controllers_sdcard_initialize_from_build_profile(
         return result;
     }
 
-    configuration.chip_select_gpio =
+    configuration.chip_select_gpio_number =
         pins[KCT_MCU_CONTROLLER_BOARDS_FIXED_GPIO_SD_CARD_CHIP_SELECT];
-    configuration.mosi_gpio =
+    configuration.mosi_gpio_number =
         pins[KCT_MCU_CONTROLLER_BOARDS_FIXED_GPIO_SD_CARD_COMMAND];
-    configuration.clock_gpio =
+    configuration.clock_gpio_number =
         pins[KCT_MCU_CONTROLLER_BOARDS_FIXED_GPIO_SD_CARD_CLOCK];
-    configuration.miso_gpio =
+    configuration.miso_gpio_number =
         pins[KCT_MCU_CONTROLLER_BOARDS_FIXED_GPIO_SD_CARD_DATA_ZERO];
 
     // Profile values map to ESP-IDF's SPI2/SPI3 indices. Do not guess a
@@ -320,10 +323,10 @@ esp_err_t kct_storage_controllers_sdcard_initialize_from_build_profile(
     configuration.host_id = (spi_host_device_t)profile->sd_card_spi_host;
 
     // A generic or incomplete YAML is not a physical SD-card pinout.
-    if(configuration.chip_select_gpio == GPIO_NUM_NC ||
-        configuration.mosi_gpio == GPIO_NUM_NC ||
-        configuration.clock_gpio == GPIO_NUM_NC ||
-        configuration.miso_gpio == GPIO_NUM_NC) {
+    if(configuration.chip_select_gpio_number == GPIO_NUM_NC ||
+        configuration.mosi_gpio_number == GPIO_NUM_NC ||
+        configuration.clock_gpio_number == GPIO_NUM_NC ||
+        configuration.miso_gpio_number == GPIO_NUM_NC) {
         return ESP_ERR_NOT_SUPPORTED;
     }
 

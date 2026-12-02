@@ -198,10 +198,10 @@ int main(void)
     // A configured board profile selects SPI3 separately above.
     assert(configuration.host_id == SPI2_HOST);
     configuration.mount_point = directory;
-    configuration.chip_select_gpio = 10;
-    configuration.mosi_gpio = 11;
-    configuration.clock_gpio = 12;
-    configuration.miso_gpio = 13;
+    configuration.chip_select_gpio_number = 10;
+    configuration.mosi_gpio_number = 11;
+    configuration.clock_gpio_number = 12;
+    configuration.miso_gpio_number = 13;
 
     // An unavailable host must fail before any SPI bus initialisation.
     int bus_count_before_invalid_host = bus_initialisations;
@@ -415,10 +415,10 @@ int main(void)
     assert(rmdir(directory) == 0);
 
     // Invalid pins and missing cards must not steal or leak the SPI bus.
-    configuration.mosi_gpio = GPIO_NUM_NC;
+    configuration.mosi_gpio_number = GPIO_NUM_NC;
     assert(kct_storage_controllers_initialize_with_configuration(&storage,
         &configuration) == ESP_ERR_INVALID_ARG);
-    configuration.mosi_gpio = 11;
+    configuration.mosi_gpio_number = 11;
     fail_mount = true;
     assert(kct_storage_controllers_initialize_with_configuration(&storage,
         &configuration) == ESP_FAIL);

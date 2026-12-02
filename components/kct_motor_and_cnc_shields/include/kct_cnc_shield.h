@@ -77,9 +77,6 @@ typedef struct {
     kct_motor_driver_model motor_driver_model;
     /// @brief Enable output shared by the installed CNC stepper drivers.
     gpio_num_t shared_enable_gpio_number;
-    /// @brief True when the driver enable state is represented by a high logic
-    /// level.
-    bool enable_active_high;
     /// @brief Active STEP pulse width in microseconds.
     uint32_t step_pulse_high_microseconds;
     /// @brief Independent X-axis configuration; it can be disabled.
@@ -91,6 +88,9 @@ typedef struct {
     /// @brief Independent A-axis configuration; it can be disabled or
     /// electrically cloned by shield jumpers.
     kct_cnc_axis_configuration a_axis;
+    /// @brief True when the driver enable state is represented by a high logic
+    /// level.
+    bool enable_active_high;
 } kct_cnc_shield_configuration;
 
 /// @brief Tracks CNC GPIO configuration ownership and initialisation state.

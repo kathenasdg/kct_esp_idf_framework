@@ -217,7 +217,7 @@ esp_err_t kct_touch_display_controller_initialize(
     // A graphics application may then check its level without an I2C read.
     touch_display_controller->gt911_touch_interrupt_ready =
         configuration->gt911_hardware_reset_enabled;
-    touch_display_controller->gt911_touch_interrupt_gpio =
+    touch_display_controller->gt911_interrupt_gpio_number =
         configuration->gt911_interrupt_gpio_number;
 
     if(configuration->ft6336u_hardware_reset_enabled) {

@@ -63,7 +63,7 @@ static esp_err_t kct_display_controllers_spi_open_bus(
     };
 
     spi_device_interface_config_t device = {
-        .clock_speed_hz = display->configuration.qspi_clock_hertz,
+        .clock_speed_hz = display->configuration.qspi_clock_frequency_hertz,
         .mode = 0,
         .spics_io_num = display->configuration.chip_select_gpio_number,
         .queue_size = 1,

@@ -110,10 +110,10 @@ esp_err_t kct_motion_control_solve_two_link(
     int32_t *root_millidegrees, int32_t *bend_millidegrees)
 {
     if(limb == NULL || root_millidegrees == NULL ||
-        bend_millidegrees == NULL || limb->first_length_mm <= 0 ||
-        limb->second_length_mm <= 0 ||
-        limb->first_length_mm > KCT_MOTION_MAX_LINK_MM ||
-        limb->second_length_mm > KCT_MOTION_MAX_LINK_MM ||
+        bend_millidegrees == NULL || limb->first_length_millimetres <= 0 ||
+        limb->second_length_millimetres <= 0 ||
+        limb->first_length_millimetres > KCT_MOTION_MAX_LINK_MM ||
+        limb->second_length_millimetres > KCT_MOTION_MAX_LINK_MM ||
         x_mm < -KCT_MOTION_MAX_LINK_MM * 2 ||
         x_mm > KCT_MOTION_MAX_LINK_MM * 2 ||
         y_mm < -KCT_MOTION_MAX_LINK_MM * 2 ||
@@ -121,8 +121,8 @@ esp_err_t kct_motion_control_solve_two_link(
         return ESP_ERR_INVALID_ARG;
     }
 
-    int64_t first = limb->first_length_mm;
-    int64_t second = limb->second_length_mm;
+    int64_t first = limb->first_length_millimetres;
+    int64_t second = limb->second_length_millimetres;
     int64_t radius_squared = (int64_t)x_mm * x_mm +
         (int64_t)y_mm * y_mm;
     int64_t maximum = first + second;
@@ -203,8 +203,8 @@ esp_err_t kct_motion_control_plan_biped_step(
         step_mm < -KCT_MOTION_MAX_LINK_MM * 2 ||
         step_mm > KCT_MOTION_MAX_LINK_MM * 2 ||
         lift_mm <= 0 || lift_mm > KCT_MOTION_MAX_LINK_MM * 2 ||
-        body->standing_foot_distance_mm <= lift_mm ||
-        body->standing_foot_distance_mm > KCT_MOTION_MAX_LINK_MM * 2) {
+        body->standing_foot_distance_millimetres <= lift_mm ||
+        body->standing_foot_distance_millimetres > KCT_MOTION_MAX_LINK_MM * 2) {
         return ESP_ERR_INVALID_ARG;
     }
 
@@ -212,19 +212,19 @@ esp_err_t kct_motion_control_plan_biped_step(
         KCT_MOTION_SIDE_LEFT ? &body->left_leg : &body->right_leg;
     const kct_motion_two_link *standing = moving_leg ==
         KCT_MOTION_SIDE_LEFT ? &body->right_leg : &body->left_leg;
-    if(moving->root_joint >= control->joint_count ||
-        moving->bend_joint >= control->joint_count ||
-        standing->root_joint >= control->joint_count ||
-        standing->bend_joint >= control->joint_count ||
-        moving->root_joint == moving->bend_joint ||
-        moving->root_joint == standing->root_joint ||
-        moving->bend_joint == standing->bend_joint ||
-        moving->root_joint == standing->bend_joint ||
-        moving->bend_joint == standing->root_joint ||
-        control->joints[moving->root_joint].part != KCT_MOTION_PART_HIP ||
-        control->joints[moving->bend_joint].part != KCT_MOTION_PART_LEG ||
-        control->joints[moving->root_joint].side != moving_leg ||
-        control->joints[moving->bend_joint].side != moving_leg) {
+    if(moving->root_joint_index >= control->joint_count ||
+        moving->bend_joint_index >= control->joint_count ||
+        standing->root_joint_index >= control->joint_count ||
+        standing->bend_joint_index >= control->joint_count ||
+        moving->root_joint_index == moving->bend_joint_index ||
+        moving->root_joint_index == standing->root_joint_index ||
+        moving->bend_joint_index == standing->bend_joint_index ||
+        moving->root_joint_index == standing->bend_joint_index ||
+        moving->bend_joint_index == standing->root_joint_index ||
+        control->joints[moving->root_joint_index].part != KCT_MOTION_PART_HIP ||
+        control->joints[moving->bend_joint_index].part != KCT_MOTION_PART_LEG ||
+        control->joints[moving->root_joint_index].side != moving_leg ||
+        control->joints[moving->bend_joint_index].side != moving_leg) {
         return ESP_ERR_INVALID_ARG;
     }
 
@@ -242,7 +242,7 @@ esp_err_t kct_motion_control_plan_biped_step(
     int32_t lifted_bend = 0;
     int32_t landed_root = 0;
     int32_t landed_bend = 0;
-    int32_t distance = body->standing_foot_distance_mm;
+    int32_t distance = body->standing_foot_distance_millimetres;
     if(kct_motion_control_solve_two_link(moving, step_mm / 2,
         distance - lift_mm, &lifted_root, &lifted_bend) != ESP_OK ||
         kct_motion_control_solve_two_link(moving, step_mm, distance,
@@ -255,10 +255,10 @@ esp_err_t kct_motion_control_plan_biped_step(
     const int32_t *reference = kct_motion_biped_reference(control);
     memcpy(lifted, reference, control->joint_count * sizeof(int32_t));
     memcpy(landed, reference, control->joint_count * sizeof(int32_t));
-    lifted[moving->root_joint] = lifted_root;
-    lifted[moving->bend_joint] = lifted_bend;
-    landed[moving->root_joint] = landed_root;
-    landed[moving->bend_joint] = landed_bend;
+    lifted[moving->root_joint_index] = lifted_root;
+    lifted[moving->bend_joint_index] = lifted_bend;
+    landed[moving->root_joint_index] = landed_root;
+    landed[moving->bend_joint_index] = landed_bend;
     uint32_t first_milliseconds = duration_milliseconds / 2u;
     uint32_t second_milliseconds = duration_milliseconds - first_milliseconds;
 
@@ -275,10 +275,10 @@ esp_err_t kct_motion_control_plan_biped_step(
     size_t second = (first + 1u) % control->queue_capacity;
     // Preserve the permanent backing pointers for both queue slots.
     // Clearing a slot structure would orphan its destination allocation.
-    control->queue[first].stepped = false;
-    control->queue[second].stepped = false;
-    control->queue[first].step_joint = 0u;
-    control->queue[second].step_joint = 0u;
+    control->queue[first].discrete_step_movement = false;
+    control->queue[second].discrete_step_movement = false;
+    control->queue[first].step_joint_index = 0u;
+    control->queue[second].step_joint_index = 0u;
     control->queue[first].signed_steps = 0;
     control->queue[second].signed_steps = 0;
     memcpy(control->queue[first].destination_millidegrees, lifted,
@@ -289,8 +289,8 @@ esp_err_t kct_motion_control_plan_biped_step(
     control->queue[second].duration_milliseconds = second_milliseconds;
     control->queue[first].check_support = true;
     control->queue[second].check_support = true;
-    control->queue[first].needed_support = needed;
-    control->queue[second].needed_support = needed;
+    control->queue[first].required_support = needed;
+    control->queue[second].required_support = needed;
     control->queue_count += 2u;
 
     return ESP_OK;

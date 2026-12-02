@@ -48,7 +48,7 @@ typedef enum {
 /// Powering the USB connector's 5 V VBUS rail is a hardware responsibility.
 typedef struct {
     const char *mount_point; ///< Absolute VFS path, normally /usb.
-    uint16_t worker_stack_size; ///< Worker task stack in bytes.
+    uint16_t worker_stack_size_bytes; ///< Worker task stack in bytes.
     uint8_t worker_priority; ///< FreeRTOS priority for USB handling.
     uint8_t maximum_open_files; ///< Maximum concurrent FAT file handles.
 } kct_storage_controllers_usb_configuration;
@@ -67,16 +67,16 @@ typedef struct {
     struct msc_host_device *device; ///< Owned USB MSC device handle.
     struct msc_host_vfs *vfs; ///< Owned filesystem registration.
     esp_err_t last_error; ///< Last detection, mount or unmount error.
+    _Atomic unsigned int active_accesses; ///< Public calls using the mutex.
+    _Atomic esp_err_t shutdown_error; ///< Latest shutdown-stage failure.
+    /// @brief Readable shutdown progress; does not own resources.
+    _Atomic kct_storage_controllers_usb_lifecycle lifecycle;
     _Atomic bool stop_requested; ///< Task-safe shutdown request.
     _Atomic bool class_uninstalled; ///< MSC class shutdown is complete.
     _Atomic bool shutdown_busy; ///< Only one task controls deinitialisation.
-    _Atomic unsigned int active_accesses; ///< Public calls using the mutex.
     bool unmount_acknowledged; ///< Shutdown passed the first worker stage.
     bool host_installed; ///< USB host still belongs to this instance.
     bool class_installed; ///< MSC class still belongs to this instance.
-    _Atomic esp_err_t shutdown_error; ///< Latest shutdown-stage failure.
-    _Atomic kct_storage_controllers_usb_lifecycle lifecycle;
-    ///< Readable shutdown progress; does not own resources.
     uint8_t pending_address; ///< Address delivered by the MSC callback.
     uint8_t maximum_open_files; ///< FAT open-file allowance.
     bool connection_pending; ///< MSC discovery event was received.

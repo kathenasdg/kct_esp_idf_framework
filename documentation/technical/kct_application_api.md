@@ -225,7 +225,8 @@ Do not change that board's profile to `SPI4`.
 
 For a manually configured ST7796S display, select
 `KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI`. Supply the same four GPIOs,
-`qspi_clock_hertz` (1–40 MHz), and `qspi_host` (1 for SPI2, 2 for SPI3).
+`qspi_clock_frequency_hertz` (1–40 MHz), and `qspi_host` (1 for SPI2, 2 for
+SPI3).
 Use a speed confirmed by the display maker and by hardware testing.
 
 The display owns the selected SPI bus until deinitialisation finishes.
@@ -296,7 +297,7 @@ Close all SD-card streams before calling
 
 For touch panels that give several noisy readings, use
 `kct_touch_controllers_get_filtered_event()` with a caller-owned filter state.
-Set `stable_samples` to 1 for immediate events, or a higher number to
+Set `stable_sample_count` to 1 for immediate events, or a higher number to
 confirm a press or release. Set a small `minimum_movement_pixels` value to
 ignore tiny changes. Existing touch APIs keep their original behaviour.
 

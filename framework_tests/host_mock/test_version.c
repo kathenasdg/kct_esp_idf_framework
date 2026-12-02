@@ -16,7 +16,7 @@
 
 #include "kct_esp_microcontrollers_performance_counter.h"
 
-/// @brief Compare compile-time version with release 2026.12.1.3.
+/// @brief Compare compile-time version with release 2026.12.2.0.
 /// @details Also verifies that version[4] contains exactly four entries and
 /// preserves the public major/minor/bugfix/quirking order.
 /// @return Zero if the version metadata matches the requested release.
@@ -28,8 +28,8 @@ int main(void)
     // before checking the array.
     assert(version_major == 2026u);
     assert(version_minor == 12u);
-    assert(version_bugfix == 1u);
-    assert(version_development_team_quirking == 3u);
+    assert(version_bugfix == 2u);
+    assert(version_development_team_quirking == 0u);
     // Detect accidental resizing or reordering of the four-part version array.
     assert(sizeof version / sizeof version[0] == 4u);
     assert(version[0] == version_major);

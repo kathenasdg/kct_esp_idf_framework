@@ -75,12 +75,12 @@ typedef enum {
 
 /// @brief Describes one command, optional data payload, and post-command delay.
 typedef struct {
-    uint8_t command; ///< Display-controller command byte.
     /// @brief Caller-owned data payload for a display initialisation command.
     const uint8_t *data_bytes;
     size_t data_size; ///< Number of payload bytes in this command.
     /// @brief Optional delay to wait after transmitting this command.
     uint32_t delay_after_milliseconds;
+    uint8_t command; ///< Display-controller command byte.
 } kct_display_controllers_initialization_command;
 
 /// @brief Physical 16-bit RGB interface wiring and exact panel blanking
@@ -130,7 +130,7 @@ typedef struct {
     gpio_num_t reset_gpio_number;
     gpio_num_t backlight_gpio_number; ///< Optional backlight output.
     /// @brief Hardware SPI or QSPI clock rate in hertz.
-    uint32_t qspi_clock_hertz;
+    uint32_t qspi_clock_frequency_hertz;
     /// @brief Software-SPI half clock period.
     uint32_t clock_half_period_microseconds;
     kct_display_controllers_rotation rotation; ///< Initial panel orientation.
@@ -163,19 +163,6 @@ typedef struct {
     /// @brief Copy of panel and GPIO settings, with borrowed command pointers
     /// cleared after setup.
     kct_display_controllers_configuration configuration;
-    /// @brief Current logical width after applying the selected rotation.
-    uint16_t active_width_pixels;
-    /// @brief Current logical height after applying the selected rotation.
-    uint16_t active_height_pixels;
-    /// @brief True only while the component is ready to accept operational API
-    /// calls.
-    bool initialized;
-    /// @brief True while this object retains ownership of configured resources
-    /// requiring teardown.
-    bool configuration_captured;
-    /// @brief True while the configured backlight output is at its active
-    /// level.
-    bool backlight_enabled;
     /// @brief Recursive mutex serializing complete display operations (task
     /// context only).
     SemaphoreHandle_t transaction_mutex;
@@ -192,9 +179,22 @@ typedef struct {
     /// @note The display owns these until fast mode is disabled or closed.
     uint8_t *qspi_dma_buffers[2];
     size_t qspi_dma_capacity_bytes;
-    bool qspi_fast_transfers_enabled;
     /// @brief RGB panel handle owned by ST7701S transport.
     esp_lcd_panel_handle_t rgb_panel;
+    /// @brief Current logical width after applying the selected rotation.
+    uint16_t active_width_pixels;
+    /// @brief Current logical height after applying the selected rotation.
+    uint16_t active_height_pixels;
+    /// @brief True only while the component is ready to accept operational API
+    /// calls.
+    bool initialized;
+    /// @brief True while this object retains ownership of configured resources
+    /// requiring teardown.
+    bool configuration_captured;
+    /// @brief True while the configured backlight output is at its active
+    /// level.
+    bool backlight_enabled;
+    bool qspi_fast_transfers_enabled;
     /// @brief Whether the SPI bus is owned by this display instance.
     bool qspi_bus_owned;
     /// @brief Command associated with subsequent

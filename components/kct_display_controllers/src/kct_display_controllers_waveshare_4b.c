@@ -40,75 +40,112 @@ static const kct_display_controllers_rgb_configuration waveshare_rgb = {
 /// no command data after initialization finishes.
 static const kct_display_controllers_initialization_command
     waveshare_initialization_commands[] = {
-    {0x11u, NULL, 0u, 120u},
-    {0xFFu, (const uint8_t[]){
+    {.command = 0x11u, .data_bytes = NULL,
+        .data_size = 0u, .delay_after_milliseconds = 120u},
+    {.command = 0xFFu, .data_bytes = (const uint8_t[]){
         0x77u, 0x01u, 0x00u, 0x00u, 0x10u
-    }, 5u, 0u},
-    {0xC0u, (const uint8_t[]){0x3Bu, 0x00u}, 2u, 0u},
-    {0xC1u, (const uint8_t[]){0x0Du, 0x02u}, 2u, 0u},
-    {0xC2u, (const uint8_t[]){0x21u, 0x08u}, 2u, 0u},
-    {0xCDu, (const uint8_t[]){0x08u}, 1u, 0u},
-    {0xB0u, (const uint8_t[]){
+    },
+        .data_size = 5u, .delay_after_milliseconds = 0u},
+    {.command = 0xC0u, .data_bytes = (const uint8_t[]){0x3Bu, 0x00u},
+        .data_size = 2u, .delay_after_milliseconds = 0u},
+    {.command = 0xC1u, .data_bytes = (const uint8_t[]){0x0Du, 0x02u},
+        .data_size = 2u, .delay_after_milliseconds = 0u},
+    {.command = 0xC2u, .data_bytes = (const uint8_t[]){0x21u, 0x08u},
+        .data_size = 2u, .delay_after_milliseconds = 0u},
+    {.command = 0xCDu, .data_bytes = (const uint8_t[]){0x08u},
+        .data_size = 1u, .delay_after_milliseconds = 0u},
+    {.command = 0xB0u, .data_bytes = (const uint8_t[]){
         0x00u, 0x11u, 0x18u, 0x0Eu, 0x11u, 0x06u, 0x07u,
         0x08u, 0x07u, 0x22u, 0x04u, 0x12u, 0x0Fu, 0xAAu,
         0x31u, 0x18u
-    }, 16u, 0u},
-    {0xB1u, (const uint8_t[]){
+    },
+        .data_size = 16u, .delay_after_milliseconds = 0u},
+    {.command = 0xB1u, .data_bytes = (const uint8_t[]){
         0x00u, 0x11u, 0x19u, 0x0Eu, 0x12u, 0x07u, 0x08u,
         0x08u, 0x08u, 0x22u, 0x04u, 0x11u, 0x11u, 0xA9u,
         0x32u, 0x18u
-    }, 16u, 0u},
-    {0xFFu, (const uint8_t[]){
+    },
+        .data_size = 16u, .delay_after_milliseconds = 0u},
+    {.command = 0xFFu, .data_bytes = (const uint8_t[]){
         0x77u, 0x01u, 0x00u, 0x00u, 0x11u
-    }, 5u, 0u},
-    {0xB0u, (const uint8_t[]){0x60u}, 1u, 0u},
-    {0xB1u, (const uint8_t[]){0x30u}, 1u, 0u},
-    {0xB2u, (const uint8_t[]){0x87u}, 1u, 0u},
-    {0xB3u, (const uint8_t[]){0x80u}, 1u, 0u},
-    {0xB5u, (const uint8_t[]){0x49u}, 1u, 0u},
-    {0xB7u, (const uint8_t[]){0x85u}, 1u, 0u},
-    {0xB8u, (const uint8_t[]){0x21u}, 1u, 0u},
-    {0xC1u, (const uint8_t[]){0x78u}, 1u, 0u},
-    {0xC2u, (const uint8_t[]){0x78u}, 1u, 20u},
-    {0xE0u, (const uint8_t[]){0x00u, 0x1Bu, 0x02u}, 3u, 0u},
-    {0xE1u, (const uint8_t[]){
+    },
+        .data_size = 5u, .delay_after_milliseconds = 0u},
+    {.command = 0xB0u, .data_bytes = (const uint8_t[]){0x60u},
+        .data_size = 1u, .delay_after_milliseconds = 0u},
+    {.command = 0xB1u, .data_bytes = (const uint8_t[]){0x30u},
+        .data_size = 1u, .delay_after_milliseconds = 0u},
+    {.command = 0xB2u, .data_bytes = (const uint8_t[]){0x87u},
+        .data_size = 1u, .delay_after_milliseconds = 0u},
+    {.command = 0xB3u, .data_bytes = (const uint8_t[]){0x80u},
+        .data_size = 1u, .delay_after_milliseconds = 0u},
+    {.command = 0xB5u, .data_bytes = (const uint8_t[]){0x49u},
+        .data_size = 1u, .delay_after_milliseconds = 0u},
+    {.command = 0xB7u, .data_bytes = (const uint8_t[]){0x85u},
+        .data_size = 1u, .delay_after_milliseconds = 0u},
+    {.command = 0xB8u, .data_bytes = (const uint8_t[]){0x21u},
+        .data_size = 1u, .delay_after_milliseconds = 0u},
+    {.command = 0xC1u, .data_bytes = (const uint8_t[]){0x78u},
+        .data_size = 1u, .delay_after_milliseconds = 0u},
+    {.command = 0xC2u, .data_bytes = (const uint8_t[]){0x78u},
+        .data_size = 1u, .delay_after_milliseconds = 20u},
+    {.command = 0xE0u, .data_bytes = (const uint8_t[]){0x00u, 0x1Bu, 0x02u},
+        .data_size = 3u, .delay_after_milliseconds = 0u},
+    {.command = 0xE1u, .data_bytes = (const uint8_t[]){
         0x08u, 0xA0u, 0x00u, 0x00u, 0x07u, 0xA0u, 0x00u,
         0x00u, 0x00u, 0x44u, 0x44u
-    }, 11u, 0u},
-    {0xE2u, (const uint8_t[]){
+    },
+        .data_size = 11u, .delay_after_milliseconds = 0u},
+    {.command = 0xE2u, .data_bytes = (const uint8_t[]){
         0x11u, 0x11u, 0x44u, 0x44u, 0xEDu, 0xA0u, 0x00u,
         0x00u, 0xECu, 0xA0u, 0x00u, 0x00u
-    }, 12u, 0u},
-    {0xE3u, (const uint8_t[]){0x00u, 0x00u, 0x11u, 0x11u}, 4u, 0u},
-    {0xE4u, (const uint8_t[]){0x44u, 0x44u}, 2u, 0u},
-    {0xE5u, (const uint8_t[]){
+    },
+        .data_size = 12u, .delay_after_milliseconds = 0u},
+    {.command = 0xE3u, .data_bytes = (const uint8_t[]){0x00u, 0x00u, 0x11u,
+        0x11u},
+        .data_size = 4u, .delay_after_milliseconds = 0u},
+    {.command = 0xE4u, .data_bytes = (const uint8_t[]){0x44u, 0x44u},
+        .data_size = 2u, .delay_after_milliseconds = 0u},
+    {.command = 0xE5u, .data_bytes = (const uint8_t[]){
         0x0Au, 0xE9u, 0xD8u, 0xA0u, 0x0Cu, 0xEBu, 0xD8u,
         0xA0u, 0x0Eu, 0xEDu, 0xD8u, 0xA0u, 0x10u, 0xEFu,
         0xD8u, 0xA0u
-    }, 16u, 0u},
-    {0xE6u, (const uint8_t[]){0x00u, 0x00u, 0x11u, 0x11u}, 4u, 0u},
-    {0xE7u, (const uint8_t[]){0x44u, 0x44u}, 2u, 0u},
-    {0xE8u, (const uint8_t[]){
+    },
+        .data_size = 16u, .delay_after_milliseconds = 0u},
+    {.command = 0xE6u, .data_bytes = (const uint8_t[]){0x00u, 0x00u, 0x11u,
+        0x11u},
+        .data_size = 4u, .delay_after_milliseconds = 0u},
+    {.command = 0xE7u, .data_bytes = (const uint8_t[]){0x44u, 0x44u},
+        .data_size = 2u, .delay_after_milliseconds = 0u},
+    {.command = 0xE8u, .data_bytes = (const uint8_t[]){
         0x09u, 0xE8u, 0xD8u, 0xA0u, 0x0Bu, 0xEAu, 0xD8u,
         0xA0u, 0x0Du, 0xECu, 0xD8u, 0xA0u, 0x0Fu, 0xEEu,
         0xD8u, 0xA0u
-    }, 16u, 0u},
-    {0xEBu, (const uint8_t[]){
+    },
+        .data_size = 16u, .delay_after_milliseconds = 0u},
+    {.command = 0xEBu, .data_bytes = (const uint8_t[]){
         0x02u, 0x00u, 0xE4u, 0xE4u, 0x88u, 0x00u, 0x40u
-    }, 7u, 0u},
-    {0xECu, (const uint8_t[]){0x3Cu, 0x00u}, 2u, 0u},
-    {0xEDu, (const uint8_t[]){
+    },
+        .data_size = 7u, .delay_after_milliseconds = 0u},
+    {.command = 0xECu, .data_bytes = (const uint8_t[]){0x3Cu, 0x00u},
+        .data_size = 2u, .delay_after_milliseconds = 0u},
+    {.command = 0xEDu, .data_bytes = (const uint8_t[]){
         0xABu, 0x89u, 0x76u, 0x54u, 0x02u, 0xFFu, 0xFFu,
         0xFFu, 0xFFu, 0xFFu, 0xFFu, 0x20u, 0x45u, 0x67u,
         0x98u, 0xBAu
-    }, 16u, 0u},
-    {0xFFu, (const uint8_t[]){
+    },
+        .data_size = 16u, .delay_after_milliseconds = 0u},
+    {.command = 0xFFu, .data_bytes = (const uint8_t[]){
         0x77u, 0x01u, 0x00u, 0x00u, 0x00u
-    }, 5u, 0u},
-    {0x36u, (const uint8_t[]){0x00u}, 1u, 0u},
-    {0x3Au, (const uint8_t[]){0x66u}, 1u, 0u},
-    {0x21u, NULL, 0u, 120u},
-    {0x29u, NULL, 0u, 0u},
+    },
+        .data_size = 5u, .delay_after_milliseconds = 0u},
+    {.command = 0x36u, .data_bytes = (const uint8_t[]){0x00u},
+        .data_size = 1u, .delay_after_milliseconds = 0u},
+    {.command = 0x3Au, .data_bytes = (const uint8_t[]){0x66u},
+        .data_size = 1u, .delay_after_milliseconds = 0u},
+    {.command = 0x21u, .data_bytes = NULL,
+        .data_size = 0u, .delay_after_milliseconds = 120u},
+    {.command = 0x29u, .data_bytes = NULL,
+        .data_size = 0u, .delay_after_milliseconds = 0u},
 };
 
 /// @brief Prepare the exact board configuration using the shared expander.

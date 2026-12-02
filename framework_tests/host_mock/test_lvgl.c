@@ -416,7 +416,7 @@ int main(void)
         ESP_ERR_NOT_SUPPORTED);
     touch.detected_touch_controller =
         KCT_TOUCH_CONTROLLERS_CONTROLLER_GT911;
-    touch.gt911_touch_interrupt_gpio = (gpio_num_t)3;
+    touch.gt911_interrupt_gpio_number = (gpio_num_t)3;
     touch.gt911_touch_interrupt_ready = true;
     assert(kct_lvgl_system_set_touch_interrupt_aware(&graphics, true, 100u) ==
         ESP_OK);
@@ -517,7 +517,8 @@ int main(void)
     // buffer_rows is irrelevant for native RGB; the whole panel is borrowed.
     assert(kct_lvgl_system_initialize(&graphics, &plain, NULL, 200u) ==
         ESP_OK);
-    assert(graphics.rgb_direct && plain.rgb_framebuffer_leased);
+    assert(graphics.rgb_direct_rendering_enabled &&
+        plain.rgb_framebuffer_leased);
     assert(mock_display.mode == LV_DISPLAY_RENDER_MODE_DIRECT);
     assert(mock_display.buffer == (uint8_t *)native_framebuffer);
     assert(mock_display.bytes == sizeof(native_framebuffer));

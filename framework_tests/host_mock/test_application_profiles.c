@@ -110,7 +110,7 @@ static void configure_guition(void)
     selected_profile.display_data_in_gpio_number = 48;
     selected_profile.display_qspi_data2_gpio_number = 40;
     selected_profile.display_qspi_data3_gpio_number = 39;
-    selected_profile.display_qspi_clock_hertz = 20000000u;
+    selected_profile.display_qspi_clock_frequency_hertz = 20000000u;
     selected_profile.display_reset_gpio_number = GPIO_NUM_NC;
     selected_profile.display_backlight_gpio_number = 1;
     selected_profile.display_backlight_active_level = 1u;
@@ -178,18 +178,18 @@ int main(void)
     selected_profile.display_controller_name = "ST7796S";
     selected_profile.display_interface = "SPI4";
     selected_profile.display_data_command_gpio_number = 5;
-    selected_profile.display_qspi_clock_hertz = 12000000u;
+    selected_profile.display_qspi_clock_frequency_hertz = 12000000u;
     assert(kct_display_controllers_get_build_configuration(&config) == ESP_OK);
     assert(config.bus == KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI);
     selected_profile.display_interface = "SPI";
     assert(kct_display_controllers_get_build_configuration(&config) == ESP_OK);
     assert(config.bus == KCT_DISPLAY_CONTROLLERS_BUS_SOFTWARE_SPI);
     selected_profile.display_interface = "SPI4";
-    selected_profile.display_qspi_clock_hertz = 0u;
+    selected_profile.display_qspi_clock_frequency_hertz = 0u;
     assert(kct_display_controllers_get_build_configuration(&config) ==
         ESP_ERR_NOT_SUPPORTED);
     selected_profile.display_controller_name = "NV3041A";
-    selected_profile.display_qspi_clock_hertz = 20000000u;
+    selected_profile.display_qspi_clock_frequency_hertz = 20000000u;
     selected_profile.display_interface = "RGB";
     assert(kct_display_controllers_get_build_configuration(&config) ==
         ESP_ERR_NOT_SUPPORTED);

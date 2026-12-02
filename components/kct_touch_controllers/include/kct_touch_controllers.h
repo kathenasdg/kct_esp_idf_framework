@@ -85,15 +85,15 @@ esp_err_t kct_touch_controllers_get_event(
 /// threshold is measured in screen pixels, not time.
 typedef struct {
     uint16_t minimum_movement_pixels;
-    uint8_t stable_samples;
+    uint8_t stable_sample_count;
 } kct_touch_controllers_filter_configuration;
 
 /// @brief State for optional touch filtering; the caller owns this memory.
 typedef struct {
     kct_touch_controllers_event_state events;
     kct_touch_controllers_point candidate;
-    uint8_t candidate_samples;
-    uint8_t release_samples;
+    uint8_t candidate_sample_count;
+    uint8_t release_sample_count;
 } kct_touch_controllers_filter_state;
 
 /// @brief Read one filtered touch event without a task or heap allocation.
@@ -144,13 +144,13 @@ struct kct_touch_controllers_device {
     kct_touch_controllers_controller controller;
     /// @brief Caller owns the I2C device registration.
     i2c_master_dev_handle_t device_handle;
-    uint16_t screen_width_pixels;
-    uint16_t screen_height_pixels;
     /// @brief Used only for KCT_TOUCH_CONTROLLERS_CONTROLLER_GENERIC.
     kct_touch_controllers_generic_driver generic_driver;
-    bool initialized;
+    uint16_t screen_width_pixels;
+    uint16_t screen_height_pixels;
     /// @brief Read from D204; used to select the report ACK policy.
     uint16_t cst9220_project_identifier;
+    bool initialized;
     /// @brief Lazy report-page setup completed successfully.
     bool cst9220_protocol_initialized;
     /// @brief Project 0x542F does not accept the usual report ACK.
@@ -167,11 +167,11 @@ typedef struct {
     gpio_num_t i2c_clock_gpio_number;
     gpio_num_t reset_gpio_number;
     gpio_num_t interrupt_gpio_number;
-    uint8_t i2c_address;
     i2c_port_num_t i2c_port; ///< Selected I2C controller, normally 0.
     uint32_t i2c_clock_frequency_hertz;
     uint16_t screen_width_pixels;
     uint16_t screen_height_pixels;
+    uint8_t i2c_address;
 } kct_touch_controllers_build_configuration;
 
 /// @brief Applies GT911 active-low RESET and INT address-selection sequence.
@@ -390,9 +390,9 @@ typedef struct {
     kct_touch_controllers_device touch_device;
     /// @brief I2C bus owned by this profile instance.
     i2c_master_bus_handle_t bus_handle;
-    bool bus_owned; ///< True only for a bus created by this component.
     /// @brief I2C registration owned by this profile instance.
     i2c_master_dev_handle_t device_handle;
+    bool bus_owned; ///< True only for a bus created by this component.
 } kct_touch_controllers_profile_device;
 
 /// @brief Initialise touch from the selected device YAML, including bus, reset

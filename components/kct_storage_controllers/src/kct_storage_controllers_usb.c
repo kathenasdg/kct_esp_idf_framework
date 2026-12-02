@@ -391,7 +391,7 @@ esp_err_t kct_storage_controllers_usb_get_default_configuration(
     }
 
     configuration->mount_point = kct_usb_default_mount_point;
-    configuration->worker_stack_size = KCT_USB_WORKER_STACK;
+    configuration->worker_stack_size_bytes = KCT_USB_WORKER_STACK;
     configuration->worker_priority = KCT_USB_WORKER_PRIORITY;
     configuration->maximum_open_files = KCT_USB_MAX_OPEN_FILES;
 
@@ -425,7 +425,7 @@ esp_err_t kct_storage_controllers_usb_initialize_with_configuration(
         configuration->mount_point == NULL ||
         configuration->mount_point[0] != '/' ||
         configuration->mount_point[1] == '\0' ||
-        configuration->worker_stack_size < 3072u ||
+        configuration->worker_stack_size_bytes < 3072u ||
         configuration->worker_priority == 0u ||
         configuration->maximum_open_files == 0u) {
         return ESP_ERR_INVALID_ARG;
@@ -505,7 +505,7 @@ esp_err_t kct_storage_controllers_usb_initialize_with_configuration(
     msc_host_driver_config_t msc_config = {
         .create_backround_task = false,
         .task_priority = configuration->worker_priority,
-        .stack_size = configuration->worker_stack_size,
+        .stack_size = configuration->worker_stack_size_bytes,
         .core_id = tskNO_AFFINITY,
         .callback = kct_usb_msc_event,
         .callback_arg = storage
@@ -521,7 +521,7 @@ esp_err_t kct_storage_controllers_usb_initialize_with_configuration(
     // Clear the stop flag first so the worker cannot exit during startup.
     atomic_store(&storage->stop_requested, false);
     BaseType_t created = xTaskCreate(kct_usb_worker, "kct_usb_host",
-        configuration->worker_stack_size, storage,
+        configuration->worker_stack_size_bytes, storage,
         configuration->worker_priority, &storage->worker);
 
     if(created != pdPASS) {

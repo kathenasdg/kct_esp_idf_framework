@@ -9,6 +9,7 @@
 ///
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -22,10 +23,20 @@ enum { KCT_SETTINGS_BYTES = KCT_STORAGE_CONTROLLERS_SETTINGS_MAX_BYTES };
 /// @brief Fixed record length lets NVS reject incomplete records.
 typedef struct {
     uint32_t sequence;
-    uint16_t length;
-    uint8_t bytes[KCT_SETTINGS_BYTES];
+    uint16_t payload_length_bytes;
+    uint8_t payload[KCT_SETTINGS_BYTES];
+    uint8_t reserved[2];
     uint32_t checksum;
 } kct_settings_record;
+
+_Static_assert(sizeof(kct_settings_record) == 140u,
+    "Unexpected settings record size");
+_Static_assert(offsetof(kct_settings_record, payload) == 6u,
+    "Unexpected settings payload offset");
+_Static_assert(offsetof(kct_settings_record, reserved) == 134u,
+    "Unexpected settings reserved offset");
+_Static_assert(offsetof(kct_settings_record, checksum) == 136u,
+    "Unexpected settings checksum offset");
 
 /// @brief Update a CRC one byte at a time; no lookup table or heap memory.
 static uint32_t kct_settings_crc_byte(uint32_t crc, uint8_t value)
@@ -39,7 +50,7 @@ static uint32_t kct_settings_crc_byte(uint32_t crc, uint8_t value)
     return crc;
 }
 
-/// @brief Cover all meaningful fields but not compiler-added padding.
+/// @brief Cover all meaningful fields but not reserved bytes.
 static uint32_t kct_settings_checksum(const kct_settings_record *record)
 {
     uint32_t crc = UINT32_MAX;
@@ -47,10 +58,11 @@ static uint32_t kct_settings_checksum(const kct_settings_record *record)
         crc = kct_settings_crc_byte(crc,
             (uint8_t)(record->sequence >> (index * 8u)));
     }
-    crc = kct_settings_crc_byte(crc, (uint8_t)record->length);
-    crc = kct_settings_crc_byte(crc, (uint8_t)(record->length >> 8u));
-    for(size_t index = 0u; index < record->length; index++) {
-        crc = kct_settings_crc_byte(crc, record->bytes[index]);
+    crc = kct_settings_crc_byte(crc, (uint8_t)record->payload_length_bytes);
+    crc = kct_settings_crc_byte(crc, (uint8_t)(record->payload_length_bytes
+        >> 8u));
+    for(size_t index = 0u; index < record->payload_length_bytes; index++) {
+        crc = kct_settings_crc_byte(crc, record->payload[index]);
     }
 
     return crc ^ UINT32_MAX;
@@ -58,7 +70,7 @@ static uint32_t kct_settings_checksum(const kct_settings_record *record)
 
 static bool kct_settings_valid(const kct_settings_record *record)
 {
-    return record->length <= KCT_SETTINGS_BYTES &&
+    return record->payload_length_bytes <= KCT_SETTINGS_BYTES &&
         record->checksum == kct_settings_checksum(record);
 }
 
@@ -127,9 +139,9 @@ esp_err_t kct_storage_controllers_settings_save(
     kct_settings_record record = {0};
     record.sequence = next_sequence;
 
-    record.length = (uint16_t)length;
+    record.payload_length_bytes = (uint16_t)length;
     if(length != 0u) {
-        memcpy(record.bytes, data, length);
+        memcpy(record.payload, data, length);
     }
 
     record.checksum = kct_settings_checksum(&record);
@@ -176,13 +188,13 @@ esp_err_t kct_storage_controllers_settings_load(
     const kct_settings_record *newest = has_first && (!has_second ||
         kct_settings_newer(first.sequence, second.sequence)) ?
         &first : &second;
-    *length = newest->length;
-    if(newest->length > capacity) {
+    *length = newest->payload_length_bytes;
+    if(newest->payload_length_bytes > capacity) {
         return ESP_ERR_INVALID_SIZE;
     }
 
-    if(newest->length != 0u) {
-        memcpy(data, newest->bytes, newest->length);
+    if(newest->payload_length_bytes != 0u) {
+        memcpy(data, newest->payload, newest->payload_length_bytes);
     }
 
     return ESP_OK;

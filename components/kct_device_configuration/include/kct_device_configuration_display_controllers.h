@@ -109,7 +109,7 @@ typedef struct {
     /// @brief QSPI data line 3, or -1 when unused.
     gpio_num_t display_qspi_data3_gpio_number;
     /// @brief Requested QSPI clock frequency in hertz.
-    uint32_t display_qspi_clock_hertz;
+    uint32_t display_qspi_clock_frequency_hertz;
     /// @brief Optional display reset connection; -1 when absent.
     gpio_num_t display_reset_gpio_number;
     /// @brief Optional backlight control GPIO; -1 when absent.

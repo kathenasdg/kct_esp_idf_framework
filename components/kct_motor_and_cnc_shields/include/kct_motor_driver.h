@@ -48,13 +48,6 @@ typedef struct {
     gpio_num_t microstep_two_gpio_number;
     /// @brief Third microstep selection output, or GPIO_NUM_NC when unused.
     gpio_num_t microstep_three_gpio_number;
-    /// @brief Configured step active high value owned by this record.
-    bool step_active_high;
-    /// @brief True when the driver enable state is represented by a high logic
-    /// level.
-    bool enable_active_high;
-    /// @brief True when the electrical direction output must be inverted.
-    bool direction_inverted;
     /// @brief Configured standby gpio number value owned by this record.
     gpio_num_t standby_gpio_number;
     /// @brief Configured motor one input one gpio number value owned by this
@@ -77,6 +70,13 @@ typedef struct {
     /// @brief Configured pwm channel two configuration value owned by this
     /// record.
     ledc_channel_config_t pwm_channel_two_configuration;
+    /// @brief Configured step active high value owned by this record.
+    bool step_active_high;
+    /// @brief True when the driver enable state is represented by a high logic
+    /// level.
+    bool enable_active_high;
+    /// @brief True when the electrical direction output must be inverted.
+    bool direction_inverted;
 } kct_motor_driver_configuration;
 
 /// @brief Tracks motor GPIO and LEDC resources acquired by the driver

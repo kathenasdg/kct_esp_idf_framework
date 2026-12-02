@@ -140,6 +140,14 @@ int main(void)
     assert(kct_storage_controllers_settings_load("settings", data,
         sizeof(data), &count) == ESP_OK);
     assert(count == sizeof(second) && memcmp(data, second, count) == 0);
+    // The old format allowed arbitrary padding bytes; retain compatibility.
+    assert(saved[0].length == 140u && saved[1].length == 140u);
+    assert(saved[1].data[134] == 0u && saved[1].data[135] == 0u);
+    saved[1].data[134] = 0xA5u;
+    saved[1].data[135] = 0x5Au;
+    assert(kct_storage_controllers_settings_load("settings", data,
+        sizeof(data), &count) == ESP_OK);
+    assert(count == sizeof(second) && memcmp(data, second, count) == 0);
     // Corrupt only the newest copy. The older checksum is still intact.
     // Corrupt a single byte without destroying the older valid slot.
     saved[1].data[6] ^= 0x40u;

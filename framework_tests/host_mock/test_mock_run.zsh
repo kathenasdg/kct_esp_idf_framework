@@ -119,6 +119,7 @@ printf "%b[2/15] Standalone display-controller public header and GPIO API types%
     -I"$root_dir/components/kct_esp_microcontrollers/include" \
     -I"$root_dir/components/kct_mcu_controller_boards/include" \
     -I"$root_dir/components/kct_motor_and_cnc_shields/include" \
+    -I"$root_dir/components/kct_storage_controllers/include" \
     "$root_dir/framework_tests/host_mock/test_gpio_types.c" \
     "$root_dir/framework_tests/host_mock/test_structure_layout.c" \
     "$root_dir/components/kct_touch_display_controller/src/kct_touch_display_controller.c"

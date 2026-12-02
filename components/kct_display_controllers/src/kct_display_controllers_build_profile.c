@@ -113,7 +113,7 @@ esp_err_t kct_display_controllers_get_build_configuration(
             profile->display_data_in_gpio_number < 0 ||
             profile->display_qspi_data2_gpio_number < 0 ||
             profile->display_qspi_data3_gpio_number < 0 ||
-            profile->display_qspi_clock_hertz == 0u) {
+            profile->display_qspi_clock_frequency_hertz == 0u) {
             return ESP_ERR_NOT_SUPPORTED;
         }
     } else if(strcmp(profile->display_interface, "SPI") == 0 ||
@@ -125,8 +125,8 @@ esp_err_t kct_display_controllers_get_build_configuration(
         if(profile->display_data_command_gpio_number < 0 ||
             prepared.controller != KCT_DISPLAY_CONTROLLERS_CONTROLLER_ST7796S ||
             (prepared.bus == KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI &&
-             (profile->display_qspi_clock_hertz < 1000000u ||
-              profile->display_qspi_clock_hertz > 40000000u ||
+             (profile->display_qspi_clock_frequency_hertz < 1000000u ||
+              profile->display_qspi_clock_frequency_hertz > 40000000u ||
               profile->display_qspi_host > 2u))) {
             return ESP_ERR_NOT_SUPPORTED;
         }
@@ -149,7 +149,8 @@ esp_err_t kct_display_controllers_get_build_configuration(
     prepared.qspi_data1_gpio_number = profile->display_data_in_gpio_number;
     prepared.qspi_data2_gpio_number = profile->display_qspi_data2_gpio_number;
     prepared.qspi_data3_gpio_number = profile->display_qspi_data3_gpio_number;
-    prepared.qspi_clock_hertz = profile->display_qspi_clock_hertz;
+    prepared.qspi_clock_frequency_hertz =
+        profile->display_qspi_clock_frequency_hertz;
     prepared.qspi_host = profile->display_qspi_host;
     prepared.reset_gpio_number = profile->display_reset_gpio_number;
     prepared.backlight_gpio_number = profile->display_backlight_gpio_number;

@@ -33,13 +33,14 @@ typedef struct {
     lv_indev_t *lvgl_input; ///< Optional LVGL touch registration.
     uint8_t *draw_buffer; ///< Owned partial buffer or borrowed RGB framebuffer.
     size_t draw_buffer_bytes; ///< Drawing buffer size in bytes.
-    bool rgb_direct; ///< True while borrowing the RGB panel framebuffer.
     esp_err_t last_error; ///< First error during a display or touch update.
+    uint32_t last_touch_read_milliseconds; ///< Last actual I2C input sample.
+    uint16_t touch_idle_fallback_milliseconds; ///< Idle read interval, in milliseconds.
+    /// @brief True while borrowing the RGB panel framebuffer.
+    bool rgb_direct_rendering_enabled;
     bool initialized; ///< True after successful setup.
     bool touch_interrupt_aware; ///< Optional GT911 interrupt-aware polling.
     bool touch_was_pressed; ///< Keep contact release checks responsive.
-    uint32_t touch_last_read_milliseconds; ///< Last actual I2C input sample.
-    uint16_t touch_idle_fallback_milliseconds; ///< Idle read interval, in milliseconds.
 } kct_lvgl_system;
 
 /// @brief Start LVGL on an existing display with optional touch.

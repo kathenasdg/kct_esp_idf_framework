@@ -102,8 +102,8 @@ typedef struct {
     kct_motion_side side;
     int32_t minimum_millidegrees;
     int32_t maximum_millidegrees;
-    int32_t maximum_speed_millidegrees_s;
-    int32_t maximum_acceleration_millidegrees_s2;
+    int32_t maximum_speed_millidegrees_per_second;
+    int32_t maximum_acceleration_millidegrees_per_second_squared;
     int32_t permitted_tracking_error_millidegrees;
     // Optional precise identity. Omitting this field means UNSPECIFIED.
     // Keep part and side for existing group movement and biped planning.
@@ -135,13 +135,13 @@ typedef struct {
     // Borrowed from the controller's one-time allocation; never free here.
     int32_t *destination_millidegrees;
     uint32_t duration_milliseconds;
-    kct_motion_support needed_support;
+    kct_motion_support required_support;
+    size_t step_joint_index;
+    int32_t signed_steps;
     bool check_support;
     // Discrete movement requests use exactly 1.8 degrees per step.
     // Ordinary timed segments leave these fields zero-initialised.
-    bool stepped;
-    size_t step_joint;
-    int32_t signed_steps;
+    bool discrete_step_movement;
 } kct_motion_segment;
 
 /// @brief Describe a two-segment arm or leg in one flat plane.
@@ -149,10 +149,10 @@ typedef struct {
 /// downwards. Joint angles are relative to the downwards axis. A positive
 /// bend uses the positive knee or elbow direction.
 typedef struct {
-    size_t root_joint;
-    size_t bend_joint;
-    int32_t first_length_mm;
-    int32_t second_length_mm;
+    size_t root_joint_index;
+    size_t bend_joint_index;
+    int32_t first_length_millimetres;
+    int32_t second_length_millimetres;
     bool positive_bend;
 } kct_motion_two_link;
 
@@ -161,7 +161,7 @@ typedef struct {
 typedef struct {
     kct_motion_two_link left_leg;
     kct_motion_two_link right_leg;
-    int32_t standing_foot_distance_mm;
+    int32_t standing_foot_distance_millimetres;
 } kct_motion_biped;
 
 /// @brief Joint-count-sized state owned by the application.
@@ -189,7 +189,7 @@ typedef struct {
     uint32_t step_last_milliseconds;
     // Fractional step credit in thousandths; carries timing remainder.
     uint32_t step_phase_thousandths;
-    uint32_t step_speed_steps_s;
+    uint32_t step_rate_steps_per_second;
     uint32_t step_count_done;
     // Never permit fixed-point rounding to reverse a movement.
     uint32_t last_smooth_fraction;

@@ -9,6 +9,8 @@ managed_components
 .DS_Store
 
 # Files.
+*.diff
+*.patch
 dependencies.lock
 sdkconfig
 sdkconfig.old

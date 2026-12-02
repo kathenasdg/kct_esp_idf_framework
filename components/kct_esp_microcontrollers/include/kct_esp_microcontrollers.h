@@ -97,9 +97,9 @@ typedef enum {
 /// @brief Local radio capability and current controller state.
 typedef struct {
     kct_esp_microcontrollers_wireless_status status;
+    esp_err_t check_error; ///< Driver failure, or ESP_OK.
     bool included_in_build; ///< The selected driver was compiled in.
     bool chip_has_hardware; ///< The local chip provides this radio type.
-    esp_err_t check_error; ///< Driver failure, or ESP_OK.
 } kct_esp_microcontrollers_wireless_information;
 
 /// @brief Inspect built-in Wi-Fi without starting it or connecting.
@@ -339,6 +339,10 @@ typedef struct {
     kct_esp_microcontrollers_device_snapshot primary_microcontroller;
     /// @brief Snapshot for the externally connected co-processor, when found.
     kct_esp_microcontrollers_device_snapshot companion_microcontroller;
+    /// @brief Result category for the optional companion discovery operation.
+    kct_esp_microcontrollers_companion_search_status companion_search_status;
+    /// @brief ESP-IDF status returned by the companion probe or its validation.
+    esp_err_t companion_detection_error;
     /// @brief Number of valid device records: one or two.
     uint8_t detected_microcontroller_count;
     /// @brief True when either detected device has fewer than two cores.
@@ -351,10 +355,6 @@ typedef struct {
     /// @brief True only after the application declares the transport
     /// operational.
     bool companion_probe_ready;
-    /// @brief Result category for the optional companion discovery operation.
-    kct_esp_microcontrollers_companion_search_status companion_search_status;
-    /// @brief ESP-IDF status returned by the companion probe or its validation.
-    esp_err_t companion_detection_error;
 } kct_esp_microcontrollers_snapshot;
 
 /// A board/application-specific probe for the second microcontroller.

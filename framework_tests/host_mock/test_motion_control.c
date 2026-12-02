@@ -91,8 +91,8 @@ static kct_motion_joint_configuration test_joint(const char *name,
         .side = side,
         .minimum_millidegrees = -179000,
         .maximum_millidegrees = 179000,
-        .maximum_speed_millidegrees_s = 900000,
-        .maximum_acceleration_millidegrees_s2 = 9000000,
+        .maximum_speed_millidegrees_per_second = 900000,
+        .maximum_acceleration_millidegrees_per_second_squared = 9000000,
         .permitted_tracking_error_millidegrees = 5000
     };
     snprintf(joint.name, sizeof(joint.name), "%s", name);
@@ -325,10 +325,10 @@ static void test_queue_and_faults(void)
 static void test_inverse_kinematics(void)
 {
     kct_motion_two_link leg = {
-        .root_joint = 0,
-        .bend_joint = 1,
-        .first_length_mm = 100,
-        .second_length_mm = 100,
+        .root_joint_index = 0,
+        .bend_joint_index = 1,
+        .first_length_millimetres = 100,
+        .second_length_millimetres = 100,
         .positive_bend = true
     };
     int32_t hip = 0;
@@ -364,8 +364,8 @@ static void test_integer_kinematics_boundaries(void)
     assert(llabs((int64_t)root + 19115) <= 25);
     assert(llabs((int64_t)bend - 177620) <= 25);
 
-    leg.first_length_mm = 257;
-    leg.second_length_mm = 288;
+    leg.first_length_millimetres = 257;
+    leg.second_length_millimetres = 288;
     assert(kct_motion_control_solve_two_link(&leg, -23, -24,
         &root, &bend) == ESP_OK);
     assert(llabs((int64_t)root - 66242) <= 25);
@@ -375,11 +375,11 @@ static void test_integer_kinematics_boundaries(void)
     // any squared products or trigonometric operations are performed.
     assert(kct_motion_control_solve_two_link(&leg, INT32_MAX,
         INT32_MAX, &root, &bend) == ESP_ERR_INVALID_ARG);
-    leg.first_length_mm = INT32_MAX;
+    leg.first_length_millimetres = INT32_MAX;
     assert(kct_motion_control_solve_two_link(&leg, 0, 170,
         &root, &bend) == ESP_ERR_INVALID_ARG);
-    leg.first_length_mm = 100;
-    leg.second_length_mm = 100;
+    leg.first_length_millimetres = 100;
+    leg.second_length_millimetres = 100;
     assert(kct_motion_control_solve_two_link(&leg, 0, -170,
         &root, &bend) == ESP_OK);
     assert(llabs((int64_t)root - 148212) <= 25);
@@ -393,8 +393,8 @@ static void test_integer_position_boundaries(void)
         KCT_MOTION_PART_WRIST, KCT_MOTION_SIDE_LEFT);
     joint.minimum_millidegrees = -1000000000;
     joint.maximum_millidegrees = 1000000000;
-    joint.maximum_speed_millidegrees_s = 1000000000;
-    joint.maximum_acceleration_millidegrees_s2 = 1000000000;
+    joint.maximum_speed_millidegrees_per_second = 1000000000;
+    joint.maximum_acceleration_millidegrees_per_second_squared = 1000000000;
     assert(kct_motion_control_initialize(&control, &joint, 1u,
         test_write, test_enable, test_disable) == ESP_OK);
     int32_t invalid[1] = {INT32_MAX};
@@ -432,7 +432,7 @@ static void test_biped_support(void)
     kct_motion_biped biped = {
         .left_leg = {0, 1, 100, 100, true},
         .right_leg = {2, 3, 100, 100, true},
-        .standing_foot_distance_mm = 170
+        .standing_foot_distance_millimetres = 170
     };
     support_state = KCT_MOTION_SUPPORT_NONE;
     assert(kct_motion_control_plan_biped_step(&control, &biped,
@@ -554,8 +554,8 @@ static void test_precision_and_rate_limits(void)
     control = (kct_motion_control){0};
     joint.minimum_millidegrees = -179000;
     joint.maximum_millidegrees = 179000;
-    joint.maximum_speed_millidegrees_s = 100000;
-    joint.maximum_acceleration_millidegrees_s2 = 5770;
+    joint.maximum_speed_millidegrees_per_second = 100000;
+    joint.maximum_acceleration_millidegrees_per_second_squared = 5770;
     assert(kct_motion_control_initialize(&control, &joint, 1,
         test_write, test_enable, test_disable) == ESP_OK);
     assert(kct_motion_control_set_current_pose(&control, origin, 1) ==
@@ -563,7 +563,8 @@ static void test_precision_and_rate_limits(void)
     assert(kct_motion_control_arm(&control) == ESP_OK);
     assert(kct_motion_control_move_joint(&control, 0, 1000, 1000) ==
         ESP_ERR_INVALID_ARG);
-    control.joints[0].maximum_acceleration_millidegrees_s2 = 5800;
+    control.joints[0].maximum_acceleration_millidegrees_per_second_squared =
+        5800;
     assert(kct_motion_control_move_joint(&control, 0, 1000, 1000) ==
         ESP_OK);
     assert(kct_motion_control_disarm(&control) == ESP_OK);
@@ -694,7 +695,7 @@ static void test_discrete_steps(void)
 {
     kct_motion_control control = {0};
     prepare(&control);
-    assert(control.step_speed_steps_s == 2u);
+    assert(control.step_rate_steps_per_second == 2u);
     assert(kct_motion_control_set_step_speed(&control, 0u) ==
         ESP_ERR_INVALID_ARG);
     assert(kct_motion_control_set_step_speed(&control, 21u) ==
@@ -707,7 +708,7 @@ static void test_discrete_steps(void)
         ESP_ERR_INVALID_ARG);
     assert(kct_motion_control_move_joint_steps(&control, 4u, 3) ==
         ESP_OK);
-    assert(control.queue[0].stepped);
+    assert(control.queue[0].discrete_step_movement);
     assert(llabs(control.queue[0].destination_millidegrees[4] - 5400) == 0);
     assert(kct_motion_control_update(&control, 0u) == ESP_OK);
     size_t writes = write_count;
@@ -823,7 +824,7 @@ static void test_fractional_step_timing_and_compact_storage(void)
 {
     kct_motion_joint_configuration joint = test_joint("step timing",
         KCT_MOTION_PART_WRIST, KCT_MOTION_SIDE_LEFT);
-    joint.maximum_acceleration_millidegrees_s2 = 500000;
+    joint.maximum_acceleration_millidegrees_per_second_squared = 500000;
     kct_motion_control control = {0};
     assert(sizeof(control) < 512u);
     assert(kct_motion_control_initialize(&control, &joint, 1u,

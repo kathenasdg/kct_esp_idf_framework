@@ -1233,7 +1233,7 @@ static kct_display_controllers_configuration sample_qspi(void) {
     c.reset_gpio_number = GPIO_NUM_NC;
     c.panel_width_pixels = 480;
     c.panel_height_pixels = 272;
-    c.qspi_clock_hertz = 20000000u;
+    c.qspi_clock_frequency_hertz = 20000000u;
     c.backlight_gpio_number = 1;
     c.backlight_gpio_configured = true;
     c.backlight_active_level = 1u;
@@ -1521,7 +1521,7 @@ static void test_display_configuration_preflight(void) {
     assert(kct_display_controllers_validate_configuration(&c) ==
         ESP_ERR_INVALID_ARG);
     c.bus = KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI;
-    c.qspi_clock_hertz = 12000000u;
+    c.qspi_clock_frequency_hertz = 12000000u;
     assert(kct_display_controllers_validate_configuration(&c) ==
         ESP_ERR_INVALID_ARG);
 
@@ -2017,7 +2017,7 @@ static void test_four_pin_spi(void)
     configuration.reset_gpio_number = GPIO_NUM_NC;
     configuration.panel_width_pixels = 32u;
     configuration.panel_height_pixels = 24u;
-    configuration.qspi_clock_hertz = 12000000u;
+    configuration.qspi_clock_frequency_hertz = 12000000u;
     configuration.qspi_host = 2u;
     assert(kct_display_controllers_validate_configuration(&configuration) ==
         ESP_OK);
@@ -2054,10 +2054,10 @@ static void test_four_pin_spi(void)
     assert(!spi_bus_owned && !spi_device_owned);
 
     // Invalid pins and impossible clock settings must fail before any claim.
-    configuration.qspi_clock_hertz = 0u;
+    configuration.qspi_clock_frequency_hertz = 0u;
     assert(kct_display_controllers_validate_configuration(&configuration) ==
         ESP_ERR_INVALID_ARG);
-    configuration.qspi_clock_hertz = 12000000u;
+    configuration.qspi_clock_frequency_hertz = 12000000u;
     configuration.data_command_gpio_number = 17;
     assert(kct_display_controllers_validate_configuration(&configuration) ==
         ESP_ERR_INVALID_ARG);

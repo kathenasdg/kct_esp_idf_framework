@@ -989,7 +989,8 @@ static bool generate_source(const char *output_path, const device_config
     success = success && emit_integer_member(output,
         "display_qspi_data3_gpio_number", config->display_data3, "gpio_num_t");
     success = success && emit_integer_member(output,
-        "display_qspi_clock_hertz", config->display_qspi_clock, "uint32_t");
+        "display_qspi_clock_frequency_hertz", config->display_qspi_clock,
+            "uint32_t");
     success = success && emit_integer_member(output,
         "display_qspi_host", config->display_qspi_host, "uint8_t");
     success = success && emit_integer_member(output,

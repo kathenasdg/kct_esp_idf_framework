@@ -20,6 +20,7 @@
 #include "kct_touch_display_controller.h"
 #include "kct_mcu_controller_boards.h"
 #include "kct_cnc_shield.h"
+#include "kct_storage_controllers_sdcard.h"
 
 // The Waveshare ST7701S uses one extra borrowed TCA9554 pointer.
 // The limits accommodate 32-bit ESP-IDF and the 64-bit host mock.
@@ -71,5 +72,16 @@ _Static_assert(offsetof(kct_touch_display_controller_configuration,
 _Static_assert(offsetof(kct_esp_microcontrollers_device_snapshot, detected) >
     offsetof(kct_esp_microcontrollers_device_snapshot, valid_information_flags),
     "Small processor fields belong after four-byte snapshot values");
+
+// Fixed touch point layout and natural atomic alignment on each ABI.
+_Static_assert(sizeof(kct_touch_controllers_point) == 8u,
+    "Unexpected touch point size");
+_Static_assert(offsetof(kct_touch_controllers_point, contact_identifier) == 6u,
+    "Unexpected touch contact identifier offset");
+_Static_assert(offsetof(kct_storage_controllers_sdcard, open_streams) %
+    _Alignof(_Atomic size_t) == 0u, "SD card atomic counter is misaligned");
+_Static_assert(offsetof(kct_storage_controllers_sdcard, bus_owned) >
+    offsetof(kct_storage_controllers_sdcard, active_operations),
+    "SD card ownership flags belong after counters");
 
 // End of file.

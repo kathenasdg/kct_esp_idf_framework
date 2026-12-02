@@ -106,8 +106,8 @@ esp_err_t kct_touch_controllers_get_filtered_event(
     }
 
     const uint8_t stable = configuration != NULL &&
-        configuration->stable_samples > 1u ?
-        configuration->stable_samples : 1u;
+        configuration->stable_sample_count > 1u ?
+        configuration->stable_sample_count : 1u;
     const uint16_t minimum = configuration != NULL &&
         configuration->minimum_movement_pixels > 1u ?
         configuration->minimum_movement_pixels : 1u;
@@ -115,26 +115,26 @@ esp_err_t kct_touch_controllers_get_filtered_event(
     *event = KCT_TOUCH_CONTROLLERS_EVENT_NONE;
 
     if(!pressed) {
-        state->candidate_samples = 0u;
+        state->candidate_sample_count = 0u;
         if(state->events.previously_pressed) {
-            if(state->release_samples < stable) {
-                state->release_samples++;
+            if(state->release_sample_count < stable) {
+                state->release_sample_count++;
             }
-            if(state->release_samples >= stable) {
+            if(state->release_sample_count >= stable) {
                 state->events.previously_pressed = false;
-                state->release_samples = 0u;
+                state->release_sample_count = 0u;
                 *event = KCT_TOUCH_CONTROLLERS_EVENT_RELEASE;
             }
         }
 
         return ESP_OK;
     }
-    state->release_samples = 0u;
+    state->release_sample_count = 0u;
 
     if(state->events.previously_pressed &&
         state->events.previous.contact_identifier ==
             points[0].contact_identifier) {
-        state->candidate_samples = 0u;
+        state->candidate_sample_count = 0u;
         if(kct_touch_moved(&state->events.previous, &points[0], minimum)) {
             state->events.previous = points[0];
             *event = KCT_TOUCH_CONTROLLERS_EVENT_MOVE;
@@ -143,19 +143,19 @@ esp_err_t kct_touch_controllers_get_filtered_event(
         return ESP_OK;
     }
 
-    if(state->candidate_samples == 0u ||
+    if(state->candidate_sample_count == 0u ||
         state->candidate.contact_identifier !=
             points[0].contact_identifier) {
         state->candidate = points[0];
-        state->candidate_samples = 1u;
-    } else if(state->candidate_samples < stable) {
-        state->candidate_samples++;
+        state->candidate_sample_count = 1u;
+    } else if(state->candidate_sample_count < stable) {
+        state->candidate_sample_count++;
     }
 
-    if(state->candidate_samples >= stable) {
+    if(state->candidate_sample_count >= stable) {
         state->events.previously_pressed = true;
         state->events.previous = points[0];
-        state->candidate_samples = 0u;
+        state->candidate_sample_count = 0u;
         *event = KCT_TOUCH_CONTROLLERS_EVENT_PRESS;
     }
 

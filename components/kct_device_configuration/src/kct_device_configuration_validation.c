@@ -295,8 +295,8 @@ kct_device_configuration_validation_status
 
     const bool hardware_spi = strcmp(profile->display_interface, "SPI4") == 0;
     if((quad || hardware_spi) &&
-        (profile->display_qspi_clock_hertz < 1000000u ||
-         profile->display_qspi_clock_hertz > 40000000u ||
+        (profile->display_qspi_clock_frequency_hertz < 1000000u ||
+         profile->display_qspi_clock_frequency_hertz > 40000000u ||
          profile->display_qspi_host > 2u)) {
         return KCT_DEVICE_CONFIGURATION_INCOMPLETE;
     }

@@ -171,8 +171,8 @@ kct_motion_joint_configuration knee = {
     .location = KCT_MOTION_JOINT_KNEE,
     .minimum_millidegrees = -90000,
     .maximum_millidegrees = 90000,
-    .maximum_speed_millidegrees_s = 90000,
-    .maximum_acceleration_millidegrees_s2 = 400000
+    .maximum_speed_millidegrees_per_second = 90000,
+    .maximum_acceleration_millidegrees_per_second_squared = 400000
 };
 ```
 

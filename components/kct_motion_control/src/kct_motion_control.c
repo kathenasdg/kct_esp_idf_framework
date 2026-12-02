@@ -106,9 +106,9 @@ esp_err_t kct_motion_validate_segment(const kct_motion_control *control,
         // above its exact value. These products fit signed 64-bit integers
         // within the documented joint bounds and maximum duration.
         int64_t speed = control->joints[index]
-            .maximum_speed_millidegrees_s;
+            .maximum_speed_millidegrees_per_second;
         int64_t acceleration = control->joints[index]
-            .maximum_acceleration_millidegrees_s2;
+            .maximum_acceleration_millidegrees_per_second_squared;
         int64_t time = duration_milliseconds;
         if(speed <= 0 || acceleration <= 0 ||
             15 * change * 1000 > 8 * speed * time ||
@@ -168,7 +168,7 @@ static int32_t kct_motion_interpolate(int32_t start, int32_t finish,
 /// @brief Add a completely checked segment to the fixed-size queue.
 static esp_err_t kct_motion_enqueue(kct_motion_control *control,
     const int32_t *destination, uint32_t duration_milliseconds,
-    bool check_support, kct_motion_support needed_support)
+    bool check_support, kct_motion_support required_support)
 {
     if(control->state != KCT_MOTION_STATE_READY &&
         control->state != KCT_MOTION_STATE_MOVING) {
@@ -193,11 +193,11 @@ static esp_err_t kct_motion_enqueue(kct_motion_control *control,
     memcpy(segment->destination_millidegrees, destination,
         control->joint_count * sizeof(int32_t));
     segment->duration_milliseconds = duration_milliseconds;
-    segment->needed_support = needed_support;
+    segment->required_support = required_support;
     segment->check_support = check_support;
-    segment->stepped = false;
+    segment->discrete_step_movement = false;
     segment->signed_steps = 0;
-    segment->step_joint = 0u;
+    segment->step_joint_index = 0u;
     control->queue_count++;
 
     return ESP_OK;
@@ -247,10 +247,11 @@ esp_err_t kct_motion_control_initialize_with_queue_capacity(
         if(joint->minimum_millidegrees >= joint->maximum_millidegrees ||
             joint->minimum_millidegrees < -1000000000 ||
             joint->maximum_millidegrees > 1000000000 ||
-            joint->maximum_speed_millidegrees_s <= 0 ||
-            joint->maximum_speed_millidegrees_s > 1000000000 ||
-            joint->maximum_acceleration_millidegrees_s2 <= 0 ||
-            joint->maximum_acceleration_millidegrees_s2 > 1000000000 ||
+            joint->maximum_speed_millidegrees_per_second <= 0 ||
+            joint->maximum_speed_millidegrees_per_second > 1000000000 ||
+            joint->maximum_acceleration_millidegrees_per_second_squared <= 0 ||
+            joint->maximum_acceleration_millidegrees_per_second_squared >
+                1000000000 ||
             joint->permitted_tracking_error_millidegrees < 0 ||
             joint->part < KCT_MOTION_PART_HAND ||
             joint->part > KCT_MOTION_PART_BODY ||
@@ -309,7 +310,7 @@ esp_err_t kct_motion_control_initialize_with_queue_capacity(
     control->enable_drives = enable_drives;
     control->disable_drives = disable_drives;
     control->maximum_tick_gap_milliseconds = KCT_MOTION_DEFAULT_WATCHDOG_MILLISECONDS;
-    control->step_speed_steps_s = 2u;
+    control->step_rate_steps_per_second = 2u;
     control->state = KCT_MOTION_STATE_NEEDS_POSITION;
 
     return ESP_OK;
@@ -513,9 +514,9 @@ static bool kct_motion_step_rate_valid(const kct_motion_control *control,
     int64_t acceleration_millidegrees_s2 =
         speed_millidegrees_s * speed;
     return speed_millidegrees_s <=
-        control->joints[joint].maximum_speed_millidegrees_s &&
+        control->joints[joint].maximum_speed_millidegrees_per_second &&
         acceleration_millidegrees_s2 <=
-        control->joints[joint].maximum_acceleration_millidegrees_s2;
+        control->joints[joint].maximum_acceleration_millidegrees_per_second_squared;
 }
 
 esp_err_t kct_motion_control_set_step_speed(kct_motion_control *control,
@@ -529,23 +530,24 @@ esp_err_t kct_motion_control_set_step_speed(kct_motion_control *control,
         return ESP_ERR_INVALID_ARG;
     }
 
-    if(control->segment_active && control->active_segment.stepped &&
+    if(control->segment_active &&
+        control->active_segment.discrete_step_movement &&
         !kct_motion_step_rate_valid(control,
-            control->active_segment.step_joint, steps_per_second)) {
+            control->active_segment.step_joint_index, steps_per_second)) {
         return ESP_ERR_INVALID_ARG;
     }
 
     for(size_t offset = 0; offset < control->queue_count; offset++) {
         size_t index = (control->queue_head + offset) %
             control->queue_capacity;
-        if(control->queue[index].stepped &&
+        if(control->queue[index].discrete_step_movement &&
             !kct_motion_step_rate_valid(control,
-                control->queue[index].step_joint, steps_per_second)) {
+                control->queue[index].step_joint_index, steps_per_second)) {
             return ESP_ERR_INVALID_ARG;
         }
     }
 
-    control->step_speed_steps_s = steps_per_second;
+    control->step_rate_steps_per_second = steps_per_second;
 
     return ESP_OK;
 }
@@ -566,7 +568,7 @@ esp_err_t kct_motion_control_move_joint_steps(
     }
 
     if(!kct_motion_step_rate_valid(control, joint,
-        control->step_speed_steps_s)) {
+        control->step_rate_steps_per_second)) {
         return ESP_ERR_INVALID_ARG;
     }
 
@@ -586,12 +588,12 @@ esp_err_t kct_motion_control_move_joint_steps(
     kct_motion_segment *segment = &control->queue[tail];
     // Reset metadata without discarding the slot's owned pose buffer.
     segment->duration_milliseconds = 0u;
-    segment->needed_support = KCT_MOTION_SUPPORT_NONE;
+    segment->required_support = KCT_MOTION_SUPPORT_NONE;
     segment->check_support = false;
     memcpy(segment->destination_millidegrees, destination,
         control->joint_count * sizeof(int32_t));
-    segment->stepped = true;
-    segment->step_joint = joint;
+    segment->discrete_step_movement = true;
+    segment->step_joint_index = joint;
     segment->signed_steps = signed_steps;
     control->queue_count++;
 
@@ -736,18 +738,19 @@ esp_err_t kct_motion_control_update(kct_motion_control *control,
 
     if(control->segment_active && control->active_segment.check_support &&
         kct_motion_check_support(control,
-            control->active_segment.needed_support) != ESP_OK) {
+            control->active_segment.required_support) != ESP_OK) {
         control->updating = false;
 
         return kct_motion_latch_fault(control, ESP_ERR_INVALID_STATE);
     }
 
-    if(control->segment_active && control->active_segment.stepped) {
+    if(control->segment_active &&
+        control->active_segment.discrete_step_movement) {
         // Never skip or merge a commanded step. A late update issues at
         // most one new position and leaves the remaining steps pending.
         // This avoids a burst of motor commands after a scheduling delay.
-        uint32_t speed = control->step_speed_steps_s;
-        size_t joint = control->active_segment.step_joint;
+        uint32_t speed = control->step_rate_steps_per_second;
+        size_t joint = control->active_segment.step_joint_index;
         if(!kct_motion_step_rate_valid(control, joint, speed)) {
             control->updating = false;
 

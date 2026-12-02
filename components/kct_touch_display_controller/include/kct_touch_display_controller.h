@@ -80,10 +80,10 @@ typedef struct {
     /// @brief Touch controller model selected by automatic detection or
     /// explicit selection.
     kct_touch_controllers_controller detected_touch_controller;
+    /// @brief GT911 interrupt pin, retained for optional efficient polling.
+    gpio_num_t gt911_interrupt_gpio_number;
     /// @brief Seven-bit address found during touch-controller probing.
     uint8_t detected_touch_i2c_address;
-    /// @brief GT911 interrupt pin, retained for optional efficient polling.
-    gpio_num_t gt911_touch_interrupt_gpio;
     /// @brief True if startup configured that pin as a readable input.
     bool gt911_touch_interrupt_ready;
     /// @brief True while the composite component owns a registered I2C touch

@@ -27,10 +27,10 @@
 typedef struct {
     const char *mount_point; ///< Absolute filesystem path, normally /sdcard.
     spi_host_device_t host_id; ///< SPI controller reserved for this card.
-    gpio_num_t chip_select_gpio; ///< SD-card chip select (DAT3).
-    gpio_num_t clock_gpio; ///< SPI clock (CLK).
-    gpio_num_t mosi_gpio; ///< Controller output / card command (CMD).
-    gpio_num_t miso_gpio; ///< Controller input / card data zero (DAT0).
+    gpio_num_t chip_select_gpio_number; ///< SD-card chip select (DAT3).
+    gpio_num_t clock_gpio_number; ///< SPI clock (CLK).
+    gpio_num_t mosi_gpio_number; ///< Controller output / card command (CMD).
+    gpio_num_t miso_gpio_number; ///< Controller input / card data zero (DAT0).
     uint8_t maximum_open_files; ///< Maximum simultaneously opened files.
     /// @brief Use an already initialised SPI host; never free it.
     bool borrow_spi_bus;
@@ -42,10 +42,10 @@ typedef struct {
     sdmmc_card_t *card; ///< Card allocated by ESP-IDF's mount function.
     const char *mount_point; ///< Borrowed mount-point string.
     spi_host_device_t host_id; ///< SPI bus used for this card.
-    bool bus_owned; ///< This driver initialised the bus.
     _Atomic size_t open_streams; ///< Streams keeping the mount alive.
     _Atomic unsigned int active_operations; ///< Current FAT API calls.
     _Atomic bool closing; ///< Refuse operations during unmount.
+    bool bus_owned; ///< This driver initialised the bus.
     bool mounted; ///< The FAT filesystem is available.
 } kct_storage_controllers_sdcard;
 
