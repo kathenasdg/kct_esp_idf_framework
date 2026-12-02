@@ -38,6 +38,60 @@ elseif(KCT_BUILD_TYPE STREQUAL "release")
     set(CONFIG_COMPILER_OPTIMIZATION_PERF TRUE)
     set(CONFIG_BOOTLOADER_COMPILER_OPTIMIZATION_PERF TRUE)
 endif()
+
+# Model the managed codec component only for the application that uses it.
+# The real helper must see both PRIVATE and LINK_ONLY link items.
+if(CMAKE_SOURCE_DIR MATCHES "/display_and_audio_controller_test$")
+    if(NOT DEFINED IDF_TARGET)
+        set(IDF_TARGET esp32s3)
+    endif()
+    set(_codec_dir "${CMAKE_BINARY_DIR}/mock_audio_codec")
+    file(WRITE "${_codec_dir}/mock_codec.c" "void mock_codec(void) {}\n")
+    add_library(mock_audio_codec STATIC "${_codec_dir}/mock_codec.c")
+    foreach(_suffix "${IDF_TARGET}" "${IDF_TARGET}_esp_c")
+        set(_directory "${_codec_dir}/lib/${_suffix}")
+        set_property(TARGET mock_audio_codec APPEND PROPERTY
+            LINK_LIBRARIES "-L ${_directory}")
+        set_property(TARGET mock_audio_codec APPEND PROPERTY
+            INTERFACE_LINK_LIBRARIES "$<LINK_ONLY:-L ${_directory}>")
+    endforeach()
+    set_property(TARGET mock_audio_codec APPEND PROPERTY
+        LINK_LIBRARIES mock_decoder)
+    set_property(TARGET mock_audio_codec APPEND PROPERTY
+        INTERFACE_LINK_LIBRARIES "$<LINK_ONLY:mock_decoder>")
+
+    function(idf_component_get_property output component property)
+        if(NOT component STREQUAL "espressif__esp_audio_codec")
+            message(FATAL_ERROR "Unexpected mock component: ${component}")
+        endif()
+        if(property STREQUAL "COMPONENT_LIB")
+            set(${output} mock_audio_codec PARENT_SCOPE)
+        elseif(property STREQUAL "COMPONENT_DIR")
+            set(${output} "${_codec_dir}" PARENT_SCOPE)
+        else()
+            message(FATAL_ERROR "Unexpected mock component property: ${property}")
+        endif()
+    endfunction()
+
+    # Run after the application has called the production linker helper.
+    function(kct_test_verify_codec_link_paths)
+        get_target_property(_private mock_audio_codec LINK_LIBRARIES)
+        get_target_property(_interface mock_audio_codec INTERFACE_LINK_LIBRARIES)
+        if(NOT _private STREQUAL "mock_decoder" OR
+           NOT _interface STREQUAL "$<LINK_ONLY:mock_decoder>")
+            message(FATAL_ERROR "Codec link items were not preserved correctly")
+        endif()
+        foreach(_property LINK_DIRECTORIES INTERFACE_LINK_DIRECTORIES)
+            get_target_property(_directories mock_audio_codec ${_property})
+            list(REMOVE_DUPLICATES _directories)
+            set(_expected "${_codec_dir}/lib/${IDF_TARGET};${_codec_dir}/lib/${IDF_TARGET}_esp_c")
+            if(NOT _directories STREQUAL _expected)
+                message(FATAL_ERROR "Incorrect codec ${_property}: ${_directories}")
+            endif()
+        endforeach()
+    endfunction()
+    cmake_language(DEFER CALL kct_test_verify_codec_link_paths)
+endif()
 ]=])
 
 # Verify the profile selector independently of the ESP-IDF toolchain.
