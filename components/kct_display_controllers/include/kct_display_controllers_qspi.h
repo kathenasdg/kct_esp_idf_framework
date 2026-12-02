@@ -32,6 +32,8 @@ void kct_display_controllers_qspi_release_fast_buffers(
     kct_display_controllers *display);
 
 /// @brief Send a command and optional borrowed parameter bytes.
+/// @note The caller must serialize transfers and buffer changes using the
+/// display mutex (or exclusive ownership during initialization).
 esp_err_t kct_display_controllers_qspi_write_command(
     kct_display_controllers *display, uint8_t command,
     const uint8_t *data_bytes, size_t data_size);

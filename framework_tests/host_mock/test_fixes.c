@@ -684,8 +684,8 @@ void vSemaphoreDelete(SemaphoreHandle_t s) {
 void vTaskDelay(uint32_t ticks __attribute__((unused))) { sched_yield(); }
 /// @brief Accept ROM microsecond delay calls without sleeping on the host.
 void esp_rom_delay_us(uint32_t microseconds) { // ??? TODO REVIEW.
-    if(us >= 10u && ramp_wait_count < 32u) {
-        ramp_wait_microseconds[ramp_wait_count++] = us;
+    if(microseconds >= 10u && ramp_wait_count < 32u) {
+        ramp_wait_microseconds[ramp_wait_count++] = microseconds;
     }
 }
 /// @brief Record requested GPIO modes and reject out-of-range pin numbers.
@@ -1784,6 +1784,64 @@ static void test_qspi_adaptive_memory(void)
         params, sizeof(params)) == ESP_OK);
     assert(spi_register_dma_transfers == dma_before + 1);
     assert(!spi_acquired);
+    // Reuse owned DMA memory even when no new allocation can succeed.
+    adaptive_dma_free = 65536u;
+    adaptive_dma_largest = 8192u;
+    assert(kct_display_controllers_set_fast_qspi_transfers(&display, true)
+        == ESP_OK);
+    adaptive_dma_free = 0u;
+    adaptive_fail_above = 0u;
+    const size_t reuse_allocations = dma_allocations;
+    const size_t reuse_frees = dma_frees;
+    assert(kct_display_controllers_qspi_write_command(&display, 0x56u,
+        params, sizeof(params)) == ESP_OK);
+    assert(memcmp(display.qspi_dma_buffers[0], params, sizeof(params)) == 0);
+    assert(dma_allocations == reuse_allocations && dma_frees == reuse_frees);
+    assert(!spi_acquired);
+    spi_error_next_transfer = 1;
+    assert(kct_display_controllers_qspi_write_command(&display, 0x56u,
+        params, sizeof(params)) == ESP_FAIL);
+    assert(dma_allocations == reuse_allocations && dma_frees == reuse_frees);
+    assert(!spi_acquired);
+
+    // An undersized owned buffer must not be overrun by a register write.
+    assert(kct_display_controllers_set_fast_qspi_transfers(&display, false)
+        == ESP_OK);
+    adaptive_dma_free = 65536u;
+    adaptive_dma_largest = 256u;
+    adaptive_fail_above = SIZE_MAX;
+    assert(kct_display_controllers_set_fast_qspi_transfers(&display, true)
+        == ESP_OK);
+    assert(display.qspi_dma_capacity_bytes == 256u);
+    if(KCT_QSPI_CONFIGURED_CHUNK_BYTES >= 300u) {
+        const uint8_t large_params[300] = {0xABu};
+        adaptive_dma_largest = 8192u;
+        const size_t prior_allocations = dma_allocations;
+        const size_t prior_frees = dma_frees;
+        assert(kct_display_controllers_qspi_write_command(&display, 0x56u,
+            large_params, sizeof(large_params)) == ESP_OK);
+        assert(dma_allocations == prior_allocations + 1u);
+        assert(dma_frees == prior_frees + 1u);
+        assert(!spi_acquired);
+    }
+
+    // Caller-owned scratch must never be freed by a register transfer.
+    static _Alignas(4) uint8_t scratch[512];
+    assert(kct_display_controllers_set_qspi_scratch_buffer(&display,
+        scratch, sizeof(scratch)) == ESP_OK);
+    const size_t scratch_frees = dma_frees;
+    const size_t scratch_allocations = dma_allocations;
+    adaptive_dma_free = 0u;
+    adaptive_fail_above = 0u;
+    assert(kct_display_controllers_qspi_write_command(&display, 0x56u,
+        params, sizeof(params)) == ESP_OK);
+    assert(memcmp(scratch, params, sizeof(params)) == 0);
+    assert(dma_allocations == scratch_allocations && dma_frees == scratch_frees);
+    assert(!spi_acquired);
+    adaptive_dma_free = 65536u;
+    adaptive_fail_above = SIZE_MAX;
+    assert(kct_display_controllers_set_qspi_scratch_buffer(&display,
+        NULL, 0u) == ESP_OK);
     assert(kct_display_controllers_deinitialize(&display) == ESP_OK);
 }
 

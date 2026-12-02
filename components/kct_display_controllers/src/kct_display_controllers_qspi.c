@@ -193,8 +193,8 @@ static esp_err_t kct_display_controllers_qspi_close_bus(
     return first_error;
 }
 
-/// @brief Send a register command without retaining DMA storage on failures.
-/// @note Long parameters must fit one transaction. Allocate the buffer before
+/// @brief Send a register command using reusable or temporary DMA storage.
+/// @note Long parameters must fit one transaction. Prepare the buffer before
 /// asserting CS so memory exhaustion cannot leave a partial register command.
 static esp_err_t kct_display_controllers_qspi_transfer(
         kct_display_controllers *display,
@@ -209,33 +209,43 @@ static esp_err_t kct_display_controllers_qspi_transfer(
     spi_transaction_t data_transaction = {0};
     uint8_t *dma_bytes = NULL;
     if(length > sizeof(data_transaction.tx_data)) {
-        // Register parameters cannot be split across arbitrary chunks.
-        // Require the whole allocation AND a free-space reserve before
-        // sending any command bytes that would change hardware state.
-        const uint32_t capabilities = MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL;
-        const kct_esp_microcontrollers_adaptive_buffer_request request = {
-            .preferred_bytes = length,
-            .minimum_bytes = length,
-            .alignment_bytes = 1u,
-            .free_reserve_bytes = KCT_QSPI_INTERNAL_RESERVE_BYTES
-        };
-        size_t selected_bytes = 0u;
-        esp_err_t result =
-            kct_esp_microcontrollers_choose_adaptive_buffer_size(
-                heap_caps_get_free_size(capabilities),
-                heap_caps_get_largest_free_block(capabilities),
-                &request, &selected_bytes);
-
-        if(result != ESP_OK) {
-            return result;
+        // The display mutex excludes pixel transfers and buffer changes.
+        // Borrowed scratch takes precedence over the owned pixel buffers.
+        uint8_t *buffer = display->qspi_scratch_buffer;
+        if(buffer == NULL && display->qspi_fast_transfers_enabled &&
+            length <= display->qspi_dma_capacity_bytes) {
+            buffer = display->qspi_dma_buffers[0];
         }
+        if(buffer == NULL) {
+            // Register parameters cannot be split across arbitrary chunks.
+            // Require the whole allocation AND a free-space reserve before
+            // sending any command bytes that would change hardware state.
+            const uint32_t capabilities = MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL;
+            const kct_esp_microcontrollers_adaptive_buffer_request request = {
+                .preferred_bytes = length,
+                .minimum_bytes = length,
+                .alignment_bytes = 1u,
+                .free_reserve_bytes = KCT_QSPI_INTERNAL_RESERVE_BYTES
+            };
+            size_t selected_bytes = 0u;
+            esp_err_t result =
+                kct_esp_microcontrollers_choose_adaptive_buffer_size(
+                    heap_caps_get_free_size(capabilities),
+                    heap_caps_get_largest_free_block(capabilities),
+                    &request, &selected_bytes);
 
-        dma_bytes = heap_caps_malloc(selected_bytes, capabilities);
-        if(dma_bytes == NULL) {
-            return ESP_ERR_NO_MEM;
+            if(result != ESP_OK) {
+                return result;
+            }
+
+            dma_bytes = heap_caps_malloc(selected_bytes, capabilities);
+            if(dma_bytes == NULL) {
+                return ESP_ERR_NO_MEM;
+            }
+            buffer = dma_bytes;
         }
-        memcpy(dma_bytes, bytes, length);
-        data_transaction.tx_buffer = dma_bytes;
+        memmove(buffer, bytes, length);
+        data_transaction.tx_buffer = buffer;
     } else if(length != 0u) {
         data_transaction.flags = SPI_TRANS_USE_TXDATA;
         memcpy(data_transaction.tx_data, bytes, length);
