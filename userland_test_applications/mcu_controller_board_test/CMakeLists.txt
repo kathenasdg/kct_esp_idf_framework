@@ -10,11 +10,6 @@ cmake_minimum_required(VERSION 3.22)
 
 set(COMPONENTS main)
 
-# Do not assume the target is a Keyestudio board if none was selected.
-# CMake retains an explicitly supplied board choice across reconfiguration.
-set(KCT_MCU_CONTROLLER_BOARDS_DEVICE "generic" CACHE STRING
-    "Controller-board YAML profile")
-
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/kct_component_discovery.cmake")
 
 # Shared Debug/Release selection must precede ESP-IDF project initialisation.

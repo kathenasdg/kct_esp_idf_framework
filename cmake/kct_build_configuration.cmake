@@ -66,21 +66,12 @@ option(KCT_LVGL_ASYNC_FLUSH "Enable experimental serial LVGL worker" OFF)
 option(KCT_ENABLE_WIRELESS_CHECKS "Include read-only wireless driver readiness checks" ON)
 option(KCT_ENABLE_EXECUTION_PROFILING "Enable optional timing functions" OFF)
 
-# Preserve the existing application-specific Guition board defaults even if
-# those applications' duplicate declarations are removed later.
-get_filename_component(_kct_application "${CMAKE_SOURCE_DIR}" NAME)
-set(_kct_guition_apps display_and_audio_controller_test
-    display_touch_and_sdcard_controller_test lvgl_colorworks
-    lvgl_gui_overkill lvgl_stop_button_test motion_control_test sdcard_test)
-set(_kct_default_board generic)
-if(_kct_application IN_LIST _kct_guition_apps)
-    set(_kct_default_board guition_jc4827w543c)
-endif()
+# Default to the matching integrated Guition display and MCU board.
 set(KCT_DEVICE_CONFIGURATION_DEVICE "guition_jc4827w543c" CACHE STRING
     "Display-controller YAML profile")
 set_property(CACHE KCT_DEVICE_CONFIGURATION_DEVICE PROPERTY STRINGS
     guition_jc4827w543c waveshare_esp32_s3_touch_lcd_4b generic)
-set(KCT_MCU_CONTROLLER_BOARDS_DEVICE "${_kct_default_board}" CACHE STRING
+set(KCT_MCU_CONTROLLER_BOARDS_DEVICE "guition_jc4827w543c" CACHE STRING
     "MCU controller-board YAML profile")
 set_property(CACHE KCT_MCU_CONTROLLER_BOARDS_DEVICE PROPERTY STRINGS
     generic espduino_s3 keyestudio_esp32_s3_pro guition_jc4827w543c

@@ -98,11 +98,12 @@ profile and rebuild instead.
 
 ## Selecting profiles
 
-The component's default display selection is `guition_jc4827w543c`; the default
-microcontroller-board selection is `generic`.
+Both the default display selection and the default microcontroller-board
+selection are `guition_jc4827w543c`.
 
-From an ESP-IDF example or application directory, use the CMake cache settings
-with `idf.py`:
+From an ESP-IDF example or application directory, `idf.py build` uses these
+defaults in a fresh build. To leave the MCU board deliberately unspecified,
+use the CMake cache settings with `idf.py`:
 
 ```sh
 idf.py -DKCT_DEVICE_CONFIGURATION_DEVICE=guition_jc4827w543c \
@@ -585,7 +586,7 @@ not reserve logical `D0`/`A0` header aliases, configure the GPIO peripheral
 or inspect actual electrical wiring. This combined fixed-connection comparison
 examines display pins, not every touch pin.
 
-Because the default MCU-board profile is generic, a combined validation call
+When the MCU-board profile is explicitly set to generic, a combined validation call
 can return `INCOMPLETE` even when the independently selected display profile
 is ready. Validate the appropriate individual profile when the other half of
 the hardware is deliberately unspecified.

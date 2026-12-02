@@ -16,7 +16,7 @@ set(KCT_DEVICE_CONFIGURATION_DEVICE "guition_jc4827w543c" CACHE STRING
 set_property(CACHE KCT_DEVICE_CONFIGURATION_DEVICE PROPERTY STRINGS
     guition_jc4827w543c waveshare_esp32_s3_touch_lcd_4b generic)
 
-set(KCT_MCU_CONTROLLER_BOARDS_DEVICE "generic" CACHE STRING
+set(KCT_MCU_CONTROLLER_BOARDS_DEVICE "guition_jc4827w543c" CACHE STRING
     "MCU controller-board profile (generic, espduino, keyestudio, guition, Waveshare 4B)")
 set_property(CACHE KCT_MCU_CONTROLLER_BOARDS_DEVICE PROPERTY STRINGS
     generic espduino_s3 keyestudio_esp32_s3_pro guition_jc4827w543c waveshare_esp32_s3_touch_lcd_4b)
