@@ -21,8 +21,8 @@
 
 #include "colorworks_animation.h"
 
-// Use permanent LVGL objects for every rocket, trail and spark. Recycling
-// these objects avoids heap allocation and fragmentation during playback.
+/// Use permanent LVGL objects for every rocket, trail and spark. Recycling these objects avoids
+/// heap allocation and fragmentation during playback.
 typedef struct {
     lv_obj_t *head;
     lv_obj_t *glow;
@@ -47,8 +47,8 @@ static kct_device_session device = {0};
 static kct_lvgl_system graphics = {0};
 static kct_colorworks_view view = {0};
 
-// Saturated RGB colours are considerably clearer on RGB565 LCDs than
-// small variations of muted tones. The mixed bursts use all eight shades.
+/// Saturated RGB colours are considerably clearer on RGB565 LCDs than small variations of muted
+/// tones. The mixed bursts use all eight shades.
 static const uint32_t colours[8] = {
     0xFF477Eu, 0xFFB347u, 0x52D6FFu, 0xC58AFFu,
     0x60FFAAu, 0xFFE66Du, 0xFF7748u, 0xF2F7FFu
@@ -83,8 +83,7 @@ static bool build_stars(lv_obj_t *screen, int32_t width, int32_t height)
         int32_t x = (int32_t)(seed % (uint32_t)(width - 8));
         seed = seed * 1664525u + 1013904223u;
         int32_t y = 36 + (int32_t)(seed % (uint32_t)(height - 83));
-        uint32_t colour = index % 3u == 0u ? 0x9CB5DDu :
-            (index % 3u == 1u ? 0x56719Bu : 0xDFEBFFu);
+        uint32_t colour = index % 3u == 0u ? 0x9CB5DDu : (index % 3u == 1u ? 0x56719Bu : 0xDFEBFFu);
 
         lv_obj_t *star = make_dot(screen, index % 5u == 0u ? 3 : 2, colour);
         if(star == NULL) {
@@ -131,8 +130,7 @@ static bool build_rockets(lv_obj_t *screen)
         rocket->trail = make_dot(screen, 3, 0x526A8Au);
         rocket->glow = make_dot(screen, 11, 0xFFCF65u);
         rocket->head = make_dot(screen, 5, 0xFFFFFFu);
-        if(rocket->trail == NULL || rocket->glow == NULL ||
-           rocket->head == NULL) {
+        if(rocket->trail == NULL || rocket->glow == NULL || rocket->head == NULL) {
             return false;
         }
 
@@ -161,8 +159,7 @@ static bool build_header(lv_obj_t *screen, int32_t width)
     view.salvo_label = lv_label_create(screen);
     view.fps_label = lv_label_create(screen);
 
-    if(heading == NULL || view.salvo_label == NULL ||
-       view.fps_label == NULL) {
+    if(heading == NULL || view.salvo_label == NULL || view.fps_label == NULL) {
         return false;
     }
 
@@ -240,8 +237,7 @@ static void sample_frames(int64_t now_milliseconds)
         return;
     }
 
-    uint32_t fps = (view.completed_frames *
-        1000u / (uint32_t)elapsed);
+    uint32_t fps = (view.completed_frames * 1000u / (uint32_t)elapsed);
     if(fps != view.displayed_fps) {
         char message[24];
         snprintf(message, sizeof(message), "Refresh %lu", (unsigned long)fps);
@@ -300,8 +296,8 @@ static void colour_new_salvo(void)
 
         for(uint8_t spark = 0u; spark < KCT_COLORWORKS_SPARKS; spark++) {
             uint8_t choice = (uint8_t)((base + spark / 2u) % 8u);
-            lv_obj_set_style_bg_color(rocket->sparks[spark],
-                lv_color_hex(colours[choice]), LV_PART_MAIN);
+            lv_obj_set_style_bg_color(rocket->sparks[spark], lv_color_hex(colours[choice]),
+                LV_PART_MAIN);
         }
     }
 }
@@ -319,20 +315,15 @@ static void render_rocket(uint8_t index, int64_t now_milliseconds)
         lv_obj_set_pos(rocket->glow, sample.x - 5, sample.y - 5);
         lv_obj_set_pos(rocket->trail, sample.x - 1, sample.y + 5);
     } else if(sample.phase == KCT_COLORWORKS_EXPLOSION) {
-        kct_colorworks_explosion_frame frame =
-            kct_colorworks_animation_explosion(&view.animation,
-                index, now_milliseconds);
-        for(uint8_t spark = 0u; spark < KCT_COLORWORKS_SPARKS;
-            spark++) {
-            kct_colorworks_sample point = kct_colorworks_animation_spark(
-                &frame, spark);
-            lv_obj_set_pos(rocket->sparks[spark], point.x - 2,
-                point.y - 2);
-            lv_obj_set_style_bg_opa(rocket->sparks[spark],
-                point.opacity, LV_PART_MAIN);
+        kct_colorworks_explosion_frame frame = kct_colorworks_animation_explosion(&view.animation,
+            index, now_milliseconds);
+
+        for(uint8_t spark = 0u; spark < KCT_COLORWORKS_SPARKS; spark++) {
+            kct_colorworks_sample point = kct_colorworks_animation_spark( &frame, spark);
+            lv_obj_set_pos(rocket->sparks[spark], point.x - 2, point.y - 2);
+            lv_obj_set_style_bg_opa(rocket->sparks[spark], point.opacity, LV_PART_MAIN);
         }
     }
-
 }
 
 /// @brief Advance the scene at no more than about 30 animation steps/s.
@@ -340,8 +331,7 @@ static void update_animation(int64_t now_milliseconds)
 {
     if(kct_colorworks_animation_step(&view.animation, now_milliseconds)) {
         colour_new_salvo();
-        printf("Colorworks: %u rockets launched.\n",
-            (unsigned int)view.animation.last_salvo_count);
+        printf("Colorworks: %u rockets launched.\n", (unsigned int)view.animation.last_salvo_count);
     }
 
     if(now_milliseconds - view.last_animation_milliseconds < 33) {
@@ -349,8 +339,7 @@ static void update_animation(int64_t now_milliseconds)
     }
 
     view.last_animation_milliseconds = now_milliseconds;
-    for(uint8_t index = 0u; index < KCT_COLORWORKS_MAX_ROCKETS;
-        index++) {
+    for(uint8_t index = 0u; index < KCT_COLORWORKS_MAX_ROCKETS; index++) {
         render_rocket(index, now_milliseconds);
     }
 }
@@ -360,26 +349,21 @@ void app_main(void)
 {
     esp_err_t result = kct_device_session_initialize(&device, false);
     if(result != ESP_OK) {
-        printf("Colorworks hardware setup failed: %s\n",
-            esp_err_to_name(result));
+        printf("Colorworks hardware setup failed: %s\n", esp_err_to_name(result));
         kct_device_session_deinitialize(&device);
         return;
     }
 
     result = kct_lvgl_system_initialize_touch_display(&graphics, &device.touch_display);
     if(result != ESP_OK) {
-        printf("Colorworks LVGL setup failed: %s\n",
-            esp_err_to_name(result));
+        printf("Colorworks LVGL setup failed: %s\n", esp_err_to_name(result));
         kct_device_session_deinitialize(&device);
         return;
     }
 
-    lv_display_add_event_cb(graphics.lvgl_display, display_event,
-        LV_EVENT_REFR_START, NULL);
-    lv_display_add_event_cb(graphics.lvgl_display, display_event,
-        LV_EVENT_RENDER_START, NULL);
-    lv_display_add_event_cb(graphics.lvgl_display, display_event,
-        LV_EVENT_REFR_READY, NULL);
+    lv_display_add_event_cb(graphics.lvgl_display, display_event, LV_EVENT_REFR_START, NULL);
+    lv_display_add_event_cb(graphics.lvgl_display, display_event, LV_EVENT_RENDER_START, NULL);
+    lv_display_add_event_cb(graphics.lvgl_display, display_event, LV_EVENT_REFR_READY, NULL);
 
     if(!build_screen()) {
         printf("Unable to create Colorworks scene.\n");
@@ -402,10 +386,8 @@ void app_main(void)
         update_animation(now_milliseconds);
         sample_frames(now_milliseconds);
         if(!stack_reported && view.animation.salvo_number >= 2u) {
-            unsigned long remaining =
-                (unsigned long)uxTaskGetStackHighWaterMark(NULL);
-            printf("Colorworks main task free stack: %lu bytes\n",
-                remaining);
+            unsigned long remaining = (unsigned long)uxTaskGetStackHighWaterMark(NULL);
+            printf("Colorworks main task free stack: %lu bytes\n", remaining);
             if(remaining < 2048u) {
                 printf("WARNING: increase the main task stack size.\n");
             }
