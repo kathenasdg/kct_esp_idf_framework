@@ -101,7 +101,7 @@ Please consider donating to the developer via the image link below.
 
 ## Affiliate
 
-For quality hardware for your project, please consider using WAVESHARE, I do.
+Quality hardware for your project, please consider using WAVESHARE, I do.
 
 [![WAVESHARE](waveshare.png)](https://www.waveshare.com/)
 
