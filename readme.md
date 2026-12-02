@@ -8,7 +8,7 @@ License: GPL-3.0-or-later
 
 # KCT ESP-IDF Framework
 
-`Current version: 2026.11.144.0`
+Current version: 2026.11.144.0
 
 ## What is the framework?
 
@@ -98,5 +98,11 @@ replace a target build or a safety check on real hardware.
 Please consider donating to the developer via the image link below.
 
 [![Buy Me A Coffee](buy_me_a_coffee.png)](https://buymeacoffee.com/kathenasorg)
+
+## Affiliate
+
+For quality hardware for your project, please consider using WAVESHARE, I do.
+
+[![WAVESHARE](waveshare.png)](https://www.waveshare.com/)
 
 <!-- End of file. -->
