@@ -141,8 +141,7 @@ static bool build_rockets(lv_obj_t *screen)
         lv_obj_add_flag(rocket->glow, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(rocket->head, LV_OBJ_FLAG_HIDDEN);
         lv_obj_set_style_bg_opa(rocket->glow, 110, LV_PART_MAIN);
-        for(uint8_t spark = 0u; spark < KCT_COLORWORKS_SPARKS;
-            spark++) {
+        for(uint8_t spark = 0u; spark < KCT_COLORWORKS_SPARKS; spark++) {
             rocket->sparks[spark] = make_dot(screen,
                 4 + (int32_t)(spark % 3u), colours[spark % 8u]);
             if(rocket->sparks[spark] == NULL) {
@@ -170,12 +169,9 @@ static bool build_header(lv_obj_t *screen, int32_t width)
     lv_label_set_text(heading, "ColorWorks");
     lv_label_set_text(view.salvo_label, "Rockets 2");
     lv_label_set_text(view.fps_label, "Refresh 0");
-    lv_obj_set_style_text_color(heading,
-        lv_color_hex(0xB5C5E6u), LV_PART_MAIN);
-    lv_obj_set_style_text_color(view.salvo_label,
-        lv_color_hex(0xFFCA68u), LV_PART_MAIN);
-    lv_obj_set_style_text_color(view.fps_label,
-        lv_color_hex(0x77F0DAu), LV_PART_MAIN);
+    lv_obj_set_style_text_color(heading, lv_color_hex(0xB5C5E6u), LV_PART_MAIN);
+    lv_obj_set_style_text_color(view.salvo_label, lv_color_hex(0xFFCA68u), LV_PART_MAIN);
+    lv_obj_set_style_text_color(view.fps_label, lv_color_hex(0x77F0DAu), LV_PART_MAIN);
 
     // Small screens need the corners most; omit the central heading there.
     if(width >= 400) {
@@ -193,21 +189,17 @@ static bool build_header(lv_obj_t *screen, int32_t width)
 /// @brief Make the night scene in layer order: sky, rockets, then counters.
 static bool build_screen(void)
 {
-    int32_t width = lv_display_get_horizontal_resolution(
-        graphics.lvgl_display);
-    int32_t height = lv_display_get_vertical_resolution(
-        graphics.lvgl_display);
+    int32_t width = lv_display_get_horizontal_resolution(graphics.lvgl_display);
+    int32_t height = lv_display_get_vertical_resolution( graphics.lvgl_display);
     int64_t now_milliseconds = esp_timer_get_time() / 1000;
 
-    if(!kct_colorworks_animation_initialize(&view.animation,
-        width, height, now_milliseconds)) {
+    if(!kct_colorworks_animation_initialize(&view.animation, width, height, now_milliseconds)) {
         printf("Colorworks needs a display of at least 240 x 180.\n");
         return false;
     }
 
     lv_obj_t *screen = lv_screen_active();
-    lv_obj_set_style_bg_color(screen,
-        lv_color_hex(0x080F22u), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(screen, lv_color_hex(0x080F22u), LV_PART_MAIN);
     lv_obj_set_style_pad_all(screen, 0, LV_PART_MAIN);
     lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
 
@@ -374,8 +366,7 @@ void app_main(void)
         return;
     }
 
-    result = kct_lvgl_system_initialize_touch_display(&graphics,
-        &device.touch_display);
+    result = kct_lvgl_system_initialize_touch_display(&graphics, &device.touch_display);
     if(result != ESP_OK) {
         printf("Colorworks LVGL setup failed: %s\n",
             esp_err_to_name(result));

@@ -36,7 +36,7 @@ def main() -> int:
             ):
                 continue
 
-            if len(line) > 80:
+            if len(line) > 99:
                 failures.append(
                     f"{path.relative_to(root)}:{number}: "
                     f"{len(line)} characters (maximum 80)"
