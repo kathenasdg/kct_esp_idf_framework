@@ -32,7 +32,7 @@ static struct kct_host_i2c_bus board_bus = {1};
 static struct kct_host_i2c_device expander_device = {0};
 static struct kct_host_i2c_device codec_device = {0};
 static struct kct_mock_semaphore board_mutex = {0};
-static uint32_t total_delay_ms;
+static uint32_t total_delay_milliseconds;
 static uint32_t codec_register_writes;
 static uint32_t audio_start_count;
 static uint32_t audio_stop_count;
@@ -136,7 +136,7 @@ void vSemaphoreDelete(SemaphoreHandle_t semaphore)
 /// @brief Account for the three explicit GT911 reset delays.
 void vTaskDelay(uint32_t ticks)
 {
-    total_delay_ms += ticks;
+    total_delay_milliseconds += ticks;
 }
 
 /// @brief Register either the IO expander or the ES8311 codec by address.
@@ -170,10 +170,10 @@ esp_err_t i2c_master_bus_rm_device(i2c_master_dev_handle_t device)
 
 /// @brief Record register writes and inject a codec-startup fault once.
 esp_err_t i2c_master_transmit(i2c_master_dev_handle_t device,
-    const uint8_t *buffer, size_t length, int timeout_ms)
+    const uint8_t *buffer, size_t length, int timeout_milliseconds)
 {
     assert(device != NULL && device->registered && buffer != NULL &&
-        length == 2u && timeout_ms == 1000);
+        length == 2u && timeout_milliseconds == 1000);
     if(device == &expander_device) {
         assert(board_mutex.held);
     } else {
@@ -191,11 +191,11 @@ esp_err_t i2c_master_transmit(i2c_master_dev_handle_t device,
 /// @brief Return the stored eight-bit expander register value.
 esp_err_t i2c_master_transmit_receive(i2c_master_dev_handle_t device,
     const uint8_t *transmit, size_t transmit_length,
-    uint8_t *receive, size_t receive_length, int timeout_ms)
+    uint8_t *receive, size_t receive_length, int timeout_milliseconds)
 {
     assert(device == &expander_device && board_mutex.held);
     assert(transmit != NULL && transmit_length == 1u &&
-        receive != NULL && receive_length == 1u && timeout_ms == 1000);
+        receive != NULL && receive_length == 1u && timeout_milliseconds == 1000);
     receive[0] = device->registers[transmit[0]];
     return ESP_OK;
 }
@@ -228,10 +228,10 @@ esp_err_t kct_audio_controllers_deinitialize(kct_audio_controllers *audio)
 /// @brief Count the PCM bytes accepted through the typed ES8311 wrapper.
 esp_err_t kct_audio_controllers_write(kct_audio_controllers *audio,
     const uint8_t *bytes, size_t size_bytes, size_t *bytes_written,
-    uint32_t timeout_ms)
+    uint32_t timeout_milliseconds)
 {
     assert(audio != NULL && audio->initialized && bytes != NULL);
-    assert(bytes_written != NULL && timeout_ms == 1000u);
+    assert(bytes_written != NULL && timeout_milliseconds == 1000u);
     audio_bytes_written += (uint32_t)size_bytes;
     *bytes_written = size_bytes;
     return ESP_OK;
@@ -309,7 +309,7 @@ static void test_expander_register_ownership(
     assert(kct_io_expanders_tca9554_set_output(expander, 0u) == ESP_OK);
     assert(kct_io_expanders_tca9554_prepare_waveshare_gt911(expander) ==
         ESP_OK);
-    assert(total_delay_ms == 600u);
+    assert(total_delay_milliseconds == 600u);
     assert((expander_device.registers[1] & 0x08u) == 0u);
     assert((expander_device.registers[1] & 0x01u) == 0u);
     assert((expander_device.registers[3] & 0x40u) != 0u);

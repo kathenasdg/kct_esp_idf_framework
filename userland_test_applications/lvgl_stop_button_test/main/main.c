@@ -94,13 +94,13 @@ void app_main(void)
     printf("Touch the green STOP button to turn it red.\n");
     bool first_draw_reported = false;
     while(true) {
-        uint32_t next_delay_ms = 10u;
+        uint32_t next_delay_milliseconds = 10u;
         // Measure the time spent drawing so hardware performance can be
         // compared before and after a display-driver change.
-        int64_t draw_started_us = esp_timer_get_time();
-        result = kct_lvgl_system_process(&graphics, &next_delay_ms);
-        uint32_t drawing_ms = (uint32_t)(
-            (esp_timer_get_time() - draw_started_us) / 1000);
+        int64_t draw_started_microseconds = esp_timer_get_time();
+        result = kct_lvgl_system_process(&graphics, &next_delay_milliseconds);
+        uint32_t drawing_milliseconds = (uint32_t)(
+            (esp_timer_get_time() - draw_started_microseconds) / 1000);
         if(result != ESP_OK) {
             printf("LVGL update failed: %s\n", esp_err_to_name(result));
             break;
@@ -115,7 +115,7 @@ void app_main(void)
             unsigned long remaining_bytes =
                 (unsigned long)uxTaskGetStackHighWaterMark(NULL);
             printf("LVGL drawing and input update: %lu ms\n",
-                (unsigned long)drawing_ms);
+                (unsigned long)drawing_milliseconds);
             printf("LVGL main task minimum free stack: %lu bytes\n",
                 remaining_bytes);
             if(remaining_bytes < 2048u) {
@@ -126,7 +126,7 @@ void app_main(void)
         }
 
         // Give the display and other FreeRTOS tasks time to run.
-        TickType_t ticks = pdMS_TO_TICKS(next_delay_ms);
+        TickType_t ticks = pdMS_TO_TICKS(next_delay_millisecondss);
         vTaskDelay(ticks > 0u ? ticks : 1u);
     }
 

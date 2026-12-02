@@ -60,15 +60,13 @@ command, so a failed allocation cannot start a partial command.
 
 ### Parallel RGB display fills
 
-ST7701S and ST7262 RGB565 fills use at most **1,024 bytes** of temporary
-8-bit-accessible memory, with smaller buffers for small rectangles or low
-memory conditions. Large areas are divided into smaller tiles. The tile
-is released once drawing finishes. The panel's actual framebuffer is a
-separate allocation that is unaffected by this change.
-
-Smaller chunks and tiles make more driver calls, so test display performance
-and visual stability on the actual board. The temporary buffers are not
-cached and do not consume memory while the display is idle.
+ST7701S and ST7262 RGB565 fills write directly into the driver-owned native
+framebuffer. No temporary tile or persistent RGB scratch allocation is used.
+One driver submission publishes the dirty rectangle and performs the driver's
+cache writeback. LVGL also borrows this single full-screen framebuffer rather
+than allocating a separate draw buffer. RGB setup fails if the framebuffer or
+its required layout is unavailable; there is no staged rendering fallback.
+Concurrent LCD scanout can produce visible tearing.
 
 ### Memory budgets and buffer sizing for advanced applications
 
@@ -171,8 +169,10 @@ actual board before changing these limits. The two-buffer QSPI path can
 reserve up to 16 KiB of internal DMA-capable RAM while the display is open;
 this is intentional and differs from the one-transfer temporary path.
 
-LVGL itself targets a roughly 32 KiB RGB565 drawing buffer by default,
-preferably in PSRAM. At 480 pixels wide this is 34 rows (32,640 bytes).
-The LVGL drawing buffer and the QSPI DMA buffers serve different purposes:
+For serial displays, LVGL targets a roughly 16 KiB RGB565 drawing buffer
+in the default balanced profile, preferably in PSRAM. At 480 pixels wide
+this is 17 rows (16,320 bytes). RGB panels instead use their native driver
+framebuffer. The serial LVGL drawing buffer and QSPI DMA buffers serve
+different purposes:
 do not add them as if they always consume the same heap capabilities.
 <!-- End of file. -->

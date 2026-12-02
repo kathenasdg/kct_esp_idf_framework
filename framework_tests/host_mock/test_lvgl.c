@@ -15,6 +15,7 @@
 // convert touch input and clean up correctly without a display panel.
 
 #include <assert.h>
+#include "kct_resource_configuration.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -27,8 +28,10 @@
 // The test display keeps only the buffer and flush callback LVGL needs.
 struct lv_display_t {
     lv_mock_flush_cb flush;
+    void (*wait)(lv_display_t *);
     uint8_t *buffer;
     size_t bytes;
+    int mode;
 };
 struct lv_indev_t {
     lv_mock_read_cb read;
@@ -57,6 +60,16 @@ static unsigned int psram_allocations = 0u;
 static unsigned int free_count = 0u;
 static unsigned int flush_ready_count = 0u;
 static unsigned int draw_count = 0u;
+static unsigned int direct_count = 0u;
+static unsigned int lease_count = 0u;
+static unsigned int release_count = 0u;
+static bool mock_stride_incompatible;
+static bool mock_alignment_incompatible;
+static bool mock_display_creation_failure;
+static bool mock_input_creation_failure;
+static esp_err_t mock_framebuffer_error = ESP_OK;
+static esp_err_t mock_direct_error = ESP_OK;
+static _Alignas(64) uint16_t native_framebuffer[64u * 48u];
 static size_t last_count = 0u;
 static uint16_t last_pixels[4] = {0};
 static unsigned int touch_reads = 0u;
@@ -65,7 +78,7 @@ static esp_err_t drawing_error = ESP_OK;
 static esp_err_t input_error = ESP_OK;
 static int32_t display_width = 0;
 static int32_t display_height = 0;
-static uint32_t now_ms = 0u;
+static uint32_t now_milliseconds = 0u;
 // A high GT911 INT line means no new falling-edge touch signal.
 static int mock_touch_interrupt_level = 1;
 /// @details Provide the deterministic pressed/released level used by the LVGL
@@ -108,7 +121,7 @@ void heap_caps_free(uint8_t *buffer)
 /// @details Supply the test clock for LVGL tick and frame-timing checks.
 int64_t esp_timer_get_time(void)
 {
-    return (int64_t)now_ms * 1000;
+    return (int64_t)now_milliseconds * 1000;
 }
 
 /// @details Stand in for LVGL initialisation; no renderer is started on the
@@ -123,6 +136,7 @@ void lv_tick_set_cb(lv_mock_tick_cb callback) { tick_callback = callback; }
 /// handle.
 lv_display_t *lv_display_create(int32_t width, int32_t height)
 {
+    if(mock_display_creation_failure) return NULL;
     display_width = width;
     display_height = height;
     return &mock_display;
@@ -139,13 +153,27 @@ void lv_display_set_color_format(lv_display_t *display, int format)
     assert(display == &mock_display);
     assert(format == LV_COLOR_FORMAT_RGB565);
 }
-/// @details Require one partial-render buffer and retain its size; a second
-/// buffer is not accepted in this mock.
+/// @brief Provide the RGB565 stride/alignment used by the mock renderer.
+uint32_t lv_draw_buf_width_to_stride(uint32_t width, int format)
+{
+    assert(format == LV_COLOR_FORMAT_RGB565);
+    return width * 2u + (mock_stride_incompatible ? 4u : 0u);
+}
+void *lv_draw_buf_align(void *buffer, int format)
+{
+    assert(format == LV_COLOR_FORMAT_RGB565);
+    return mock_alignment_incompatible ? (uint8_t *)buffer + 2u : buffer;
+}
+/// @details Record direct or partial rendering without allocating pixel memory.
 void lv_display_set_buffers(lv_display_t *display, uint8_t *first,
     uint8_t *second, size_t bytes, int render_mode)
 {
-    assert(display == &mock_display && first != NULL && second == NULL);
-    assert(render_mode == LV_DISPLAY_RENDER_MODE_PARTIAL);
+    assert(display == &mock_display && first != NULL);
+    if(!KCT_LVGL_ASYNC_FLUSH) assert(second == NULL);
+    assert(render_mode == LV_DISPLAY_RENDER_MODE_PARTIAL ||
+        render_mode == LV_DISPLAY_RENDER_MODE_DIRECT);
+    if(render_mode == LV_DISPLAY_RENDER_MODE_DIRECT) assert(second == NULL);
+    display->mode = render_mode;
     display->buffer = first;
     display->bytes = bytes;
 }
@@ -154,6 +182,12 @@ void lv_display_set_flush_cb(lv_display_t *display, lv_mock_flush_cb callback)
 {
     display->flush = callback;
 }
+void lv_display_set_flush_wait_cb(lv_display_t *display,
+    void (*callback)(lv_display_t *))
+{
+    display->wait = callback;
+}
+
 /// @details Count completion notifications; each flush must eventually
 /// acknowledge LVGL.
 void lv_display_flush_ready(lv_display_t *display)
@@ -162,7 +196,10 @@ void lv_display_flush_ready(lv_display_t *display)
     flush_ready_count++;
 }
 /// @details Create the fake touch input handle without hardware interaction.
-lv_indev_t *lv_indev_create(void) { return &mock_input; }
+lv_indev_t *lv_indev_create(void)
+{
+    return mock_input_creation_failure ? NULL : &mock_input;
+}
 /// @details Clear the static input record so its polling callback is not
 /// retained.
 void lv_indev_delete(lv_indev_t *input)
@@ -190,7 +227,7 @@ void lv_indev_set_read_cb(lv_indev_t *input, lv_mock_read_cb callback)
 /// delay.
 uint32_t lv_timer_handler(void)
 {
-    assert(tick_callback() == now_ms);
+    assert(tick_callback() == now_milliseconds);
     return 12u;
 }
 /// @details Supply an in-memory root object for the sample UI.
@@ -257,6 +294,39 @@ lv_obj_t *lv_obj_get_child(lv_obj_t *object, int32_t index)
     return index == 0 ? object->child : NULL;
 }
 
+/// @brief Mock the display lease contract; real lease is tested in test_fixes.
+esp_err_t kct_display_controllers_rgb_acquire_framebuffer(
+    kct_display_controllers *display, uint16_t **pixels, size_t *bytes)
+{
+    assert(display->configuration.bus == KCT_DISPLAY_CONTROLLERS_BUS_RGB);
+    if(mock_framebuffer_error != ESP_OK) return mock_framebuffer_error;
+    assert(!display->rgb_framebuffer_leased);
+    display->rgb_framebuffer_leased = true;
+    *pixels = native_framebuffer;
+    *bytes = sizeof(native_framebuffer);
+    lease_count++;
+    return ESP_OK;
+}
+esp_err_t kct_display_controllers_rgb_flush_framebuffer(
+    kct_display_controllers *display, const uint16_t *pixels,
+    uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1)
+{
+    assert(display->rgb_framebuffer_leased && pixels == native_framebuffer);
+    assert(x0 == 1u && y0 == 2u && x1 == 2u && y1 == 3u);
+    assert(pixels[2u * 64u + 1u] == 0xF800u);
+    direct_count++;
+    return mock_direct_error;
+}
+esp_err_t kct_display_controllers_rgb_release_framebuffer(
+    kct_display_controllers *display, const uint16_t *pixels)
+{
+    assert(display->rgb_framebuffer_leased && pixels == native_framebuffer);
+    assert(mock_display.buffer == NULL);
+    display->rgb_framebuffer_leased = false;
+    release_count++;
+    return ESP_OK;
+}
+
 /// @brief Replace the hardware driver to check the exact pixel handoff.
 /// @details Check that flush clipping and RGB565 pixel counts reach the display
 /// API.
@@ -279,7 +349,7 @@ esp_err_t kct_touch_display_controller_read_touch_points(
     kct_touch_display_controller *touch, kct_touch_controllers_point *points,
     size_t capacity, size_t *count)
 {
-    assert(touch->initialized && capacity == 5u);
+    assert(touch->initialized && capacity == 1u);
     touch_reads++;
     if(input_error != ESP_OK) {
         return input_error;
@@ -305,6 +375,8 @@ int main(void)
     kct_lvgl_system graphics = {0};
     touch.initialized = true;
     touch.display_device.initialized = true;
+    touch.display_device.configuration.bus =
+        KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI;
     touch.display_device.active_width_pixels = 480u;
     touch.display_device.active_height_pixels = 272u;
 
@@ -312,8 +384,12 @@ int main(void)
         &graphics, &touch) == ESP_OK);
     assert(graphics.initialized && graphics.draw_buffer != NULL);
     // 32 KiB target gives 34 rows for a 480-pixel-wide RGB565 panel.
-    assert(graphics.draw_buffer_bytes == 480u * 34u * 2u);
-    assert(psram_allocations == 1u);
+    assert(graphics.draw_buffer_bytes == 480u * 17u * 2u);
+    if(KCT_LVGL_ASYNC_FLUSH) {
+        assert(psram_allocations == 2u && mock_display.wait != NULL);
+    } else {
+        assert(psram_allocations == 1u);
+    }
     assert(display_width == 480 && display_height == 272);
     assert(kct_lvgl_system_initialize_touch_display(&graphics, &touch) ==
         ESP_ERR_INVALID_STATE);
@@ -330,6 +406,7 @@ int main(void)
     const uint16_t rgb565[4] = {0xF800u, 0x07E0u, 0x001Fu, 0xFFFFu};
     lv_area_t area = {.x1 = 1, .y1 = 2, .x2 = 2, .y2 = 3};
     mock_display.flush(&mock_display, &area, (uint8_t *)rgb565);
+    if(mock_display.wait != NULL) mock_display.wait(&mock_display);
     assert(flush_ready_count == 1u && draw_count == 1u);
     assert(last_count == 4u);
     assert(memcmp(last_pixels, rgb565, sizeof(rgb565)) == 0);
@@ -349,7 +426,7 @@ int main(void)
     assert(input.state == LV_INDEV_STATE_RELEASED);
     assert(touch_reads == touch_before_idle);
     // The periodic fallback reads even if the interrupt was missed.
-    now_ms += 100u;
+    now_milliseconds += 100u;
     mock_input.read(&mock_input, &input);
     assert(touch_reads == touch_before_idle + 1u);
     // When the interrupt falls, input is read without a delay.
@@ -367,16 +444,17 @@ int main(void)
     mock_touch_interrupt_level = 1;
 
     // A fixed clock verifies the returned handler delay deterministically.
-    now_ms = 1234u;
-    uint32_t delay_ms = 0u;
-    assert(kct_lvgl_system_process(&graphics, &delay_ms) == ESP_OK);
-    assert(delay_ms == 12u);
+    now_milliseconds = 1234u;
+    uint32_t delay_milliseconds = 0u;
+    assert(kct_lvgl_system_process(&graphics, &delay_milliseconds) == ESP_OK);
+    assert(delay_milliseconds == 12u);
 
     // A failed flush should surface through the next LVGL process call.
     drawing_error = ESP_FAIL;
     mock_display.flush(&mock_display, &area, (uint8_t *)rgb565);
+    if(mock_display.wait != NULL) mock_display.wait(&mock_display);
     assert(flush_ready_count == 2u);
-    assert(kct_lvgl_system_process(&graphics, &delay_ms) == ESP_FAIL);
+    assert(kct_lvgl_system_process(&graphics, &delay_milliseconds) == ESP_FAIL);
     assert(kct_lvgl_system_deinitialize(&graphics) == ESP_OK);
     assert(alloc_count == free_count);
 
@@ -401,6 +479,68 @@ int main(void)
     assert(graphics.lvgl_input == NULL);
     assert(kct_lvgl_system_deinitialize(&graphics) == ESP_OK);
     assert(alloc_count == free_count);
+    // RGB always borrows driver memory, even when every allocation fails.
+    plain.configuration.bus = KCT_DISPLAY_CONTROLLERS_BUS_RGB;
+    plain.active_width_pixels = 64u;
+    plain.active_height_pixels = 48u;
+    mock_largest_allocation = 0u;
+    const unsigned int alloc_before = alloc_count;
+    const unsigned int free_before = free_count;
+    const unsigned int copies_before = draw_count;
+    mock_framebuffer_error = ESP_ERR_NOT_SUPPORTED;
+    assert(kct_lvgl_system_initialize_display(&graphics, &plain) ==
+        ESP_ERR_NOT_SUPPORTED);
+    assert(!graphics.initialized && alloc_count == alloc_before);
+    mock_framebuffer_error = ESP_OK;
+    mock_stride_incompatible = true;
+    assert(kct_lvgl_system_initialize_display(&graphics, &plain) ==
+        ESP_ERR_NOT_SUPPORTED);
+    assert(!plain.rgb_framebuffer_leased && lease_count == release_count);
+    mock_stride_incompatible = false;
+    mock_alignment_incompatible = true;
+    assert(kct_lvgl_system_initialize_display(&graphics, &plain) ==
+        ESP_ERR_NOT_SUPPORTED);
+    assert(!plain.rgb_framebuffer_leased && lease_count == release_count);
+    mock_alignment_incompatible = false;
+    mock_display_creation_failure = true;
+    assert(kct_lvgl_system_initialize_display(&graphics, &plain) ==
+        ESP_ERR_NO_MEM);
+    assert(!plain.rgb_framebuffer_leased && lease_count == release_count);
+    mock_display_creation_failure = false;
+    touch.display_device = plain;
+    mock_input_creation_failure = true;
+    assert(kct_lvgl_system_initialize_touch_display(&graphics, &touch) ==
+        ESP_ERR_NO_MEM);
+    assert(!touch.display_device.rgb_framebuffer_leased &&
+        lease_count == release_count);
+    mock_input_creation_failure = false;
+    // buffer_rows is irrelevant for native RGB; the whole panel is borrowed.
+    assert(kct_lvgl_system_initialize(&graphics, &plain, NULL, 200u) ==
+        ESP_OK);
+    assert(graphics.rgb_direct && plain.rgb_framebuffer_leased);
+    assert(mock_display.mode == LV_DISPLAY_RENDER_MODE_DIRECT);
+    assert(mock_display.buffer == (uint8_t *)native_framebuffer);
+    assert(mock_display.bytes == sizeof(native_framebuffer));
+    assert(mock_display.wait == NULL);
+    native_framebuffer[2u * 64u + 1u] = 0xF800u;
+    const unsigned int ready_before = flush_ready_count;
+    mock_display.flush(&mock_display, &area, mock_display.buffer);
+    assert(direct_count == 1u && flush_ready_count == ready_before + 1u);
+    assert(draw_count == copies_before);
+    mock_direct_error = ESP_FAIL;
+    mock_display.flush(&mock_display, &area, mock_display.buffer);
+    assert(direct_count == 2u && flush_ready_count == ready_before + 2u);
+    assert(kct_lvgl_system_process(&graphics, NULL) == ESP_FAIL);
+    assert(kct_lvgl_system_deinitialize(&graphics) == ESP_OK);
+    assert(!plain.rgb_framebuffer_leased && lease_count == release_count);
+    mock_direct_error = ESP_OK;
+    assert(kct_lvgl_system_initialize_display(&graphics, &plain) == ESP_OK);
+    mock_display.flush(&mock_display, &area, (uint8_t *)rgb565);
+    assert(direct_count == 2u && draw_count == copies_before);
+    assert(kct_lvgl_system_process(&graphics, NULL) == ESP_ERR_INVALID_ARG);
+    assert(kct_lvgl_system_deinitialize(&graphics) == ESP_OK);
+    assert(lease_count == release_count && alloc_count == alloc_before &&
+        free_count == free_before);
     return 0;
 }
 

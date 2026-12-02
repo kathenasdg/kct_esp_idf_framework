@@ -17,12 +17,12 @@
 typedef struct {
     uint32_t painted_frames;
     uint32_t last_frames_per_second;
-    int64_t window_started_ms;
+    int64_t window_started_milliseconds;
     bool rendered_in_cycle;
 } kct_overkill_fps;
 
 /// @brief Start a one-second measurement window.
-void kct_overkill_fps_start(kct_overkill_fps *meter, int64_t now_ms);
+void kct_overkill_fps_start(kct_overkill_fps *meter, int64_t now_milliseconds);
 
 /// @brief LVGL has started a new refresh cycle.
 /// @note Some cycles do not render anything and must not count as frames.
@@ -36,6 +36,6 @@ void kct_overkill_fps_refresh_finished(kct_overkill_fps *meter);
 
 /// @brief Update the displayed rate after a complete sampling window.
 /// @return True once a new reading is ready for display.
-bool kct_overkill_fps_sample(kct_overkill_fps *meter, int64_t now_ms);
+bool kct_overkill_fps_sample(kct_overkill_fps *meter, int64_t now_milliseconds);
 
 // End of file.

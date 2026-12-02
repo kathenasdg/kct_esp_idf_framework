@@ -34,6 +34,16 @@ The microcontroller detection service is stateless: call
 `kct_esp_microcontrollers_detect()` when a snapshot is needed. There is no
 artificial initialisation handle or deinitialisation requirement.
 
+## Naming new functions
+
+Use the full component prefix, followed by an optional hardware subsystem,
+then a descriptive operation and object. Put implementation qualifiers such
+as `_locked` last. Apply the same convention to new private helpers.
+Use lowercase snake_case for functions and types, and uppercase snake_case
+for macros. Initialisation variants should describe the additional resource
+or configuration, as in
+`kct_motion_control_initialize_with_queue_capacity()`.
+
 ## Checking Wi-Fi and Bluetooth
 
 The MCU-board YAML profile has separate settings for Wi-Fi, Bluetooth
@@ -240,6 +250,28 @@ when available, otherwise bounded temporary allocation. The borrowed
 path uses synchronous transfers; the fast path queues DMA chunks but still
 finishes before the drawing call returns. Measure throughput, internal free
 memory and the largest DMA allocation on the target device.
+
+## Direct parallel RGB framebuffer access
+
+ST7701S and ST7262 RGB displays require a native, driver-owned RGB565
+framebuffer. LVGL automatically uses it in direct mode and ignores the
+partial-buffer row count. It is not an optional fallback mechanism.
+Custom renderers can also borrow it via these three public APIs:
+
+- `kct_display_controllers_rgb_acquire_framebuffer()` returns the native
+  base pointer and byte count under an exclusive rendering lease.
+- `kct_display_controllers_rgb_flush_framebuffer()` publishes an inclusive
+  dirty rectangle using the same base pointer, without copying pixels.
+- `kct_display_controllers_rgb_release_framebuffer()` ends the lease.
+  Never free the pointer or keep using it after release.
+
+The lease rejects competing ordinary draw, rotation and panel teardown
+operations. The caller must serialize framebuffer writes and flushes,
+use physical row stride (width times two bytes), and release the lease
+before shutting down the panel. LVGL performs these operations for its
+users; do not separately acquire the framebuffer while LVGL is attached.
+The single framebuffer can tear during continuous scanout.
+See [direct RGB release notes](kct_direct_rgb_release_2026_11_152_0.md).
 
 ## SD-card read error reporting
 

@@ -302,14 +302,14 @@ esp_err_t kct_cnc_motion_run_steps(kct_cnc_motion *motion,
 /// @details STEP outputs are checked individually. The time between ticks is
 /// best effort on the CPU; use hardware-timed steps for one-axis accuracy.
 esp_err_t kct_cnc_motion_run_line_xy(kct_cnc_motion *motion,
-    int32_t x_steps, int32_t y_steps, uint32_t starting_interval_us,
-    uint32_t running_interval_us, size_t ramp_steps)
+    int32_t x_steps, int32_t y_steps, uint32_t starting_interval_microseconds,
+    uint32_t running_interval_microseconds, size_t ramp_steps)
 {
     // Avoid signed overflow and keep every blocking movement bounded.
     if(x_steps == INT32_MIN || y_steps == INT32_MIN ||
-        starting_interval_us > 1000000u ||
-        running_interval_us > starting_interval_us ||
-        running_interval_us == 0u) {
+        starting_interval_microseconds > 1000000u ||
+        running_interval_microseconds > starting_interval_microseconds ||
+        running_interval_microseconds == 0u) {
         return ESP_ERR_INVALID_ARG;
     }
 
@@ -337,19 +337,18 @@ esp_err_t kct_cnc_motion_run_line_xy(kct_cnc_motion *motion,
 
     // Advance the triangular interval profile by an integer quotient
     // and a carried remainder. Division happens once, not on every tick.
-    const uint32_t interval_span = starting_interval_us -
-        running_interval_us;
+    const uint32_t interval_span = starting_interval_microseconds -
+        running_interval_microseconds;
     const uint32_t ramp_quotient = ramp_steps != 0u ?
         interval_span / ramp_steps : 0u;
     const uint32_t ramp_remainder = ramp_steps != 0u ?
         interval_span % ramp_steps : 0u;
-    uint32_t ramp_base = starting_interval_us;
+    uint32_t ramp_base = starting_interval_microseconds;
     size_t ramp_fraction = 0u;
     size_t last_progress = 0u;
     uint32_t x_error = 0u;
     uint32_t y_error = 0u;
     for(uint32_t tick = 0u; tick < ticks; tick++) {
-        // Bresenham spreads the smaller axis's steps across the whole move.
         x_error += x_count;
         if(x_error >= ticks) {
             esp_err_t result = kct_cnc_motion_pulse(motion, KCT_CNC_AXIS_X);

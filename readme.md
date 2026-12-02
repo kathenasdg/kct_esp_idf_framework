@@ -8,7 +8,7 @@ License: GPL-3.0-or-later
 
 # KCT ESP-IDF Framework
 
-Current version: 2026.11.144.0
+Current version: 2026.12.1.3
 
 ## What is the framework?
 

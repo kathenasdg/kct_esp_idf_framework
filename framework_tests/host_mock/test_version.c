@@ -14,7 +14,9 @@
 
 #include "version.h"
 
-/// @brief Compare compile-time version with release 2026.11.144.0.
+#include "kct_esp_microcontrollers_performance_counter.h"
+
+/// @brief Compare compile-time version with release 2026.12.1.3.
 /// @details Also verifies that version[4] contains exactly four entries and
 /// preserves the public major/minor/bugfix/quirking order.
 /// @return Zero if the version metadata matches the requested release.
@@ -25,15 +27,25 @@ int main(void)
     // releases must update it. Validate each independently named component
     // before checking the array.
     assert(version_major == 2026u);
-    assert(version_minor == 11u);
-    assert(version_bugfix == 144u);
-    assert(version_development_team_quirking == 0u);
+    assert(version_minor == 12u);
+    assert(version_bugfix == 1u);
+    assert(version_development_team_quirking == 3u);
     // Detect accidental resizing or reordering of the four-part version array.
     assert(sizeof version / sizeof version[0] == 4u);
     assert(version[0] == version_major);
     assert(version[1] == version_minor);
     assert(version[2] == version_bugfix);
     assert(version[3] == version_development_team_quirking);
+
+    kct_esp_microcontrollers_performance_counter counter = {0};
+    kct_esp_microcontrollers_record_performance_counter(&counter, 15u);
+    kct_esp_microcontrollers_record_performance_counter(&counter, 3u);
+    kct_esp_microcontrollers_record_performance_counter(&counter, 25u);
+    assert(counter.total_time_microseconds == 43u &&
+        counter.invocation_count == 3u);
+    assert(counter.minimum_time_microseconds == 3u &&
+        counter.maximum_time_microseconds == 25u);
+
     return 0;
 }
 

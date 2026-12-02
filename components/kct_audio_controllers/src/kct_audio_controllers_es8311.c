@@ -185,14 +185,14 @@ esp_err_t kct_audio_controllers_es8311_set_volume(
 /// @brief Forward PCM samples without copying or retaining caller storage.
 esp_err_t kct_audio_controllers_es8311_write(
     kct_audio_controllers_es8311 *codec, const uint8_t *pcm_bytes,
-    size_t size_bytes, size_t *bytes_written, uint32_t timeout_ms)
+    size_t size_bytes, size_t *bytes_written, uint32_t timeout_milliseconds)
 {
     if(codec == NULL || !codec->initialized) {
         return ESP_ERR_INVALID_STATE;
     }
 
     return kct_audio_controllers_write(&codec->audio, pcm_bytes,
-        size_bytes, bytes_written, timeout_ms);
+        size_bytes, bytes_written, timeout_milliseconds);
 }
 
 /// @brief Mute and remove the I2C device before releasing the I2S channels.

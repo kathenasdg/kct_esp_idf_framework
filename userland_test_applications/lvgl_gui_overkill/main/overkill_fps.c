@@ -13,14 +13,14 @@
 #include <limits.h>
 #include <stddef.h>
 
-void kct_overkill_fps_start(kct_overkill_fps *meter, int64_t now_ms)
+void kct_overkill_fps_start(kct_overkill_fps *meter, int64_t now_milliseconds)
 {
     if(meter == NULL) {
         return;
     }
     meter->painted_frames = 0u;
     meter->last_frames_per_second = 0u;
-    meter->window_started_ms = now_ms;
+    meter->window_started_milliseconds = now_milliseconds;
     meter->rendered_in_cycle = false;
 }
 
@@ -50,26 +50,27 @@ void kct_overkill_fps_refresh_finished(kct_overkill_fps *meter)
     }
 }
 
-bool kct_overkill_fps_sample(kct_overkill_fps *meter, int64_t now_ms)
+bool kct_overkill_fps_sample(kct_overkill_fps *meter, int64_t now_milliseconds)
 {
-    if(meter == NULL || now_ms < meter->window_started_ms) {
+    if(meter == NULL || now_milliseconds < meter->window_started_milliseconds) {
         return false;
     }
-    int64_t elapsed_ms = now_ms - meter->window_started_ms;
-    if(elapsed_ms < 1000) {
+    int64_t elapsed_milliseconds = now_milliseconds - meter->window_started_milliseconds;
+    if(elapsed_milliseconds < 1000) {
         return false;
     }
 
     // Count actual redraws, not calls to the application or LVGL loop.
     // Divide first to keep a long running count from overflowing.
     uint64_t rate = (uint64_t)meter->painted_frames * 1000u;
-    rate /= (uint64_t)elapsed_ms;
+    rate /= (uint64_t)elapsed_milliseconds;
     if(rate > UINT32_MAX) {
         rate = UINT32_MAX;
     }
     meter->last_frames_per_second = (uint32_t)rate;
     meter->painted_frames = 0u;
-    meter->window_started_ms = now_ms;
+    meter->window_started_milliseconds = now_milliseconds;
+
     return true;
 }
 

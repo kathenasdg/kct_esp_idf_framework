@@ -18,7 +18,7 @@
 enum {
     KCT_COLORWORKS_MAX_ROCKETS = 8,
     KCT_COLORWORKS_SPARKS = 16,
-    KCT_COLORWORKS_SALVO_PERIOD_MS = 2000
+    KCT_COLORWORKS_SALVO_PERIOD_MILLISECONDS = 2000
 };
 
 typedef enum {
@@ -33,9 +33,9 @@ typedef struct {
     int32_t launch_y;
     int32_t burst_x;
     int32_t burst_y;
-    int64_t starts_ms;
-    uint16_t flight_ms;
-    uint16_t explosion_ms;
+    int64_t starts_milliseconds;
+    uint16_t flight_milliseconds;
+    uint16_t explosion_milliseconds;
     uint8_t palette;
     bool scheduled;
 } kct_colorworks_rocket;
@@ -45,7 +45,7 @@ typedef struct {
     kct_colorworks_rocket rockets[KCT_COLORWORKS_MAX_ROCKETS];
     int32_t width;
     int32_t height;
-    int64_t next_salvo_ms;
+    int64_t next_salvo_milliseconds;
     uint32_t random_state;
     uint32_t salvo_number;
     uint8_t last_salvo_count;
@@ -63,17 +63,17 @@ typedef struct {
 /// @brief Reset the simulation for the current display dimensions.
 /// @return False for screens too small to show rockets and the FPS header.
 bool kct_colorworks_animation_initialize(kct_colorworks_animation *scene,
-    int32_t width, int32_t height, int64_t now_ms);
+    int32_t width, int32_t height, int64_t now_milliseconds);
 
 /// @brief Start the next salvo if it is due, cycling 2, 4, 6, 8.
 /// @return True only if a new salvo began; no backlog is launched.
 bool kct_colorworks_animation_step(kct_colorworks_animation *scene,
-    int64_t now_ms);
+    int64_t now_milliseconds);
 
 /// @brief Sample one rocket without modifying the animation state.
 kct_colorworks_sample kct_colorworks_animation_rocket(
     const kct_colorworks_animation *scene, uint8_t rocket_index,
-    int64_t now_ms);
+    int64_t now_milliseconds);
 
 /// @brief Shared integer calculations for all sixteen sparks in one frame.
 /// @details Compute this once per rocket per animation update; no heap use.
@@ -86,7 +86,7 @@ typedef struct {
 /// @brief Calculate the rocket's shared explosion data once per frame.
 kct_colorworks_explosion_frame kct_colorworks_animation_explosion(
     const kct_colorworks_animation *scene, uint8_t rocket_index,
-    int64_t now_ms);
+    int64_t now_milliseconds);
 
 /// @brief Project one spark from the precomputed frame, without division.
 kct_colorworks_sample kct_colorworks_animation_spark(

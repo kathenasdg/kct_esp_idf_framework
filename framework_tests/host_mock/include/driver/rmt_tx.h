@@ -52,7 +52,7 @@ esp_err_t rmt_enable(rmt_channel_handle_t channel);
 esp_err_t rmt_transmit(rmt_channel_handle_t channel,
     rmt_encoder_handle_t encoder, const rmt_symbol_word_t *symbol,
     size_t length, const rmt_transmit_config_t *config);
-esp_err_t rmt_tx_wait_all_done(rmt_channel_handle_t channel, int timeout_ms);
+esp_err_t rmt_tx_wait_all_done(rmt_channel_handle_t channel, int timeout_milliseconds);
 esp_err_t rmt_disable(rmt_channel_handle_t channel);
 esp_err_t rmt_del_encoder(rmt_encoder_handle_t encoder);
 esp_err_t rmt_del_channel(rmt_channel_handle_t channel);

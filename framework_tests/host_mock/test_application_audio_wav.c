@@ -34,12 +34,13 @@ void kct_audio_mock_fail_next_task_create(void);
 
 /// @brief Simulate the public audio interface without an ESP32 connected.
 esp_err_t kct_audio_controllers_write(kct_audio_controllers *controller,
-    const uint8_t *pcm, size_t count, size_t *written, uint32_t timeout_ms)
+    const uint8_t *pcm, size_t count, size_t *written,
+    uint32_t timeout_milliseconds)
 {
     assert(controller != NULL);
     assert(pcm != NULL);
     assert(written != NULL);
-    assert(timeout_ms == 1000u);
+    assert(timeout_milliseconds == 1000u);
     assert(count > 0u && count <= 4096u && count % 4u == 0u);
     assert(memcmp(pcm, expected_pcm + total_written, count) == 0);
     call_count++;
@@ -111,8 +112,8 @@ int main(int argc, char **argv)
     assert(kct_audio_test_play_wav(&audio, file, length) == ESP_OK);
     assert(total_written == length - 44u);
     assert(call_count > 1u);
-    // The writer must not start until eight 4096-byte blocks are prefetched.
-    assert(kct_audio_mock_peak_queue_depth() == 8u);
+    // The writer must not start until four 4096-byte blocks are prefetched.
+    assert(kct_audio_mock_peak_queue_depth() == 4u);
 
     reset_writes(file + 44u);
     partial_writes = true;

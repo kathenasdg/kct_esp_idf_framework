@@ -45,7 +45,7 @@ typedef struct {
     bool playing;
     bool forwards;
     int32_t level;
-    int64_t last_step_ms;
+    int64_t last_step_milliseconds;
 } kct_overkill_demo;
 
 static kct_overkill_demo demo = {0};
@@ -546,20 +546,20 @@ static bool build_screen(void)
 }
 
 /// @brief Move a bounded progress value without using floating-point maths.
-static void update_simulation(int64_t now_ms)
+static void update_simulation(int64_t now_milliseconds)
 {
     if(!demo.playing || demo.auto_switch == NULL ||
        !lv_obj_has_state(demo.auto_switch, LV_STATE_CHECKED)) {
-        demo.last_step_ms = now_ms;
+        demo.last_step_milliseconds = now_milliseconds;
         return;
     }
     uint16_t speed = lv_roller_get_selected(demo.speed_roller);
-    int64_t step_period_ms = speed == 0u ? 240 :
+    int64_t step_period_milliseconds = speed == 0u ? 240 :
         (speed == 1u ? 100 : 45);
-    if(now_ms - demo.last_step_ms < step_period_ms) {
+    if(now_milliseconds - demo.last_step_milliseconds < step_period_milliseconds) {
         return;
     }
-    demo.last_step_ms = now_ms;
+    demo.last_step_milliseconds = now_milliseconds;
     int32_t next = demo.level + (demo.forwards ? 2 : -2);
     if(next >= 100) {
         next = 100;
@@ -612,16 +612,16 @@ void app_main(void)
 
     printf("LVGL GUI Overkill: touch controls and watch DRAW FPS.\n");
     while(true) {
-        uint32_t next_delay_ms = 10u;
-        result = kct_lvgl_system_process(&graphics, &next_delay_ms);
+        uint32_t next_delay_milliseconds = 10u;
+        result = kct_lvgl_system_process(&graphics, &next_delay_milliseconds);
         if(result != ESP_OK) {
             printf("LVGL update failed: %s\n", esp_err_to_name(result));
             break;
         }
 
-        int64_t now_ms = esp_timer_get_time() / 1000;
-        update_simulation(now_ms);
-        if(kct_overkill_fps_sample(&demo.fps, now_ms)) {
+        int64_t now_milliseconds = esp_timer_get_time() / 1000;
+        update_simulation(now_milliseconds);
+        if(kct_overkill_fps_sample(&demo.fps, now_milliseconds)) {
             char fps_text[32];
             snprintf(fps_text, sizeof(fps_text), "DRAW %lu FPS",
                 (unsigned long)demo.fps.last_frames_per_second);
@@ -635,7 +635,7 @@ void app_main(void)
         // Check the minimum remaining stack after LVGL returns from drawing.
         // ESP-IDF on this target reports the high-water mark in bytes.
         static bool stack_reported = false;
-        if(!stack_reported && now_ms > 2000) {
+        if(!stack_reported && now_milliseconds > 2000) {
             unsigned long remaining =
                 (unsigned long)uxTaskGetStackHighWaterMark(NULL);
             printf("GUI main task minimum free stack: %lu bytes\n",
@@ -646,7 +646,7 @@ void app_main(void)
             stack_reported = true;
         }
 
-        TickType_t ticks = pdMS_TO_TICKS(next_delay_ms);
+        TickType_t ticks = pdMS_TO_TICKS(next_delay_milliseconds);
         vTaskDelay(ticks > 0u ? ticks : 1u);
     }
 

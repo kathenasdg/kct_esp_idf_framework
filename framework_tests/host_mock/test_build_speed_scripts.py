@@ -156,26 +156,42 @@ include("%s")
     for name, component in [
         ('display', 'kct_display_controllers'),
         ('wireless', 'kct_esp_microcontrollers'),
+        ('lvgl', 'kct_lvgl_system'),
     ]:
         target = ROOT / 'components' / component / 'CMakeLists.txt'
         (mock / 'CMakeLists.txt').write_text(cmake_project % target)
         choices = [
-            ('all', ['-DKCT_DISPLAY_BACKENDS=all'],
+            ('all', ['-DKCT_DISPLAY_BACKENDS=all',
+                     '-DCONFIG_SOC_LCD_RGB_SUPPORTED=ON'],
                 'kct_display_controllers_qspi.c',
                 'kct_display_controllers_st7701s.c'),
             ('qspi', ['-DKCT_DISPLAY_BACKENDS=qspi'],
                 'kct_display_controllers_qspi.c',
                 'kct_display_controllers_rgb_disabled.c'),
-            ('rgb', ['-DKCT_DISPLAY_BACKENDS=rgb'],
+            ('rgb', ['-DKCT_DISPLAY_BACKENDS=rgb',
+                     '-DCONFIG_SOC_LCDCAM_RGB_LCD_SUPPORTED=ON'],
                 'kct_display_controllers_qspi_disabled.c',
                 'kct_display_controllers_st7701s.c'),
+            ('no_rgb_hardware', ['-DKCT_DISPLAY_BACKENDS=all'],
+                'kct_display_controllers_qspi.c',
+                'kct_display_controllers_rgb_disabled.c'),
         ] if name == 'display' else [
             ('with_radio', ['-DKCT_ENABLE_WIRELESS_CHECKS=ON',
                             '-DCONFIG_ESP_WIFI_ENABLED=ON',
                             '-DCONFIG_SOC_WIFI_SUPPORTED=ON'],
                 'kct_esp_microcontrollers_wireless.c', 'esp_wifi'),
             ('no_radio', ['-DKCT_ENABLE_WIRELESS_CHECKS=OFF'],
-                'kct_esp_microcontrollers_wireless_disabled.c', ''),
+                'kct_esp_microcontrollers_wireless_disabled.c',
+                'kct_esp_microcontrollers_performance_counter_disabled.c'),
+            ('profiling', ['-DKCT_ENABLE_WIRELESS_CHECKS=OFF',
+                           '-DKCT_ENABLE_EXECUTION_PROFILING=ON'],
+                'kct_esp_microcontrollers_performance_counter.c',
+                'kct_esp_microcontrollers_wireless_disabled.c'),
+        ] if name == 'wireless' else [
+            ('sync', ['-DKCT_LVGL_ASYNC_FLUSH=OFF'],
+                'kct_lvgl_system_flush_sync.c', ''),
+            ('async', ['-DKCT_LVGL_ASYNC_FLUSH=ON'],
+                'kct_lvgl_system_flush_async.c', ''),
         ]
         for choice, args, first, second in choices:
             folder = mock / (name + '_' + choice)
@@ -196,7 +212,13 @@ include("%s")
                 assert 'esp_wifi' not in sources, sources
                 assert 'kct_esp_microcontrollers_esp_now.c' not in sources
                 assert 'kct_esp_microcontrollers_esp_now_status.c' in sources
-            if choice == 'qspi':
+            if choice == 'sync':
+                assert 'kct_lvgl_system_flush_async.c' not in sources
+            if choice == 'async':
+                assert 'kct_lvgl_system_flush_sync.c' not in sources
+            if choice == 'profiling':
+                assert 'kct_esp_microcontrollers_performance_counter_disabled.c' not in sources
+            if choice in ('qspi', 'no_rgb_hardware'):
                 assert 'kct_display_controllers_st7701s.c' not in sources
         if name == 'display':
             invalid = subprocess.run(

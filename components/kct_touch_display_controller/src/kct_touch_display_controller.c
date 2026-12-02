@@ -614,6 +614,10 @@ esp_err_t kct_touch_display_controller_deinitialize(
         return ESP_ERR_INVALID_ARG;
     }
 
+    if(touch_display_controller->display_device.rgb_framebuffer_leased) {
+        return ESP_ERR_INVALID_STATE;
+    }
+
     if(touch_display_controller->touch_i2c_device_registered) {
         operation_result = kct_touch_controllers_remove_i2c_device(
             &touch_display_controller->touch_i2c_device_handle);

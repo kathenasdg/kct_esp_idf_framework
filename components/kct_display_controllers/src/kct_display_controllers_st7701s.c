@@ -8,15 +8,11 @@
 /// License: GPL-3.0-or-later
 ///
 
+#include "esp_rom_sys.h"
+
 #include "kct_display_controllers_st7701s.h"
 #include "kct_display_controllers_chip.h"
 #include "kct_io_expanders_tca9554.h"
-#include "esp_rom_sys.h"
-
-#if __has_include("soc/soc_caps.h")
-#include "soc/soc_caps.h"
-#endif
-#if !__has_include("soc/soc_caps.h") || SOC_LCD_RGB_SUPPORTED
 
 /// @brief Drive either an ESP GPIO or a borrowed TCA9554 output line.
 /// @details The number is interpreted in the selected control domain.
@@ -119,19 +115,6 @@ esp_err_t kct_display_controllers_st7701s_write_command(
     return operation_result == ESP_OK ? release_result : operation_result;
 }
 
-#else
-
-/// @brief Reject serial control when this target has no RGB peripheral.
-esp_err_t kct_display_controllers_st7701s_write_command(
-    kct_display_controllers *display __attribute__((unused)),
-    uint8_t command __attribute__((unused)),
-    const uint8_t *data_bytes __attribute__((unused)),
-    size_t data_size __attribute__((unused)))
-{
-    return ESP_ERR_NOT_SUPPORTED;
-}
-
-#endif
 
 /// @brief Run the panel-provided ST7701S startup command table.
 esp_err_t kct_display_controllers_st7701s_initialize(

@@ -31,21 +31,21 @@ static void check_salvo(const kct_colorworks_animation *scene,
         assert(rocket->burst_x >= 22);
         assert(rocket->burst_x <= scene->width - 22);
         assert(rocket->burst_y < scene->height / 2);
-        assert(rocket->starts_ms >= launch_time);
-        assert(rocket->starts_ms < launch_time + 400);
-        assert(rocket->flight_ms >= 540u);
-        assert(rocket->flight_ms < 690u);
+        assert(rocket->starts_milliseconds >= launch_time);
+        assert(rocket->starts_milliseconds < launch_time + 400);
+        assert(rocket->flight_milliseconds >= 540u);
+        assert(rocket->flight_milliseconds < 690u);
 
         kct_colorworks_sample before = kct_colorworks_animation_rocket(
-            scene, index, rocket->starts_ms - 1);
+            scene, index, rocket->starts_millisecondss - 1);
         assert(before.phase == KCT_COLORWORKS_IDLE);
         kct_colorworks_sample launch = kct_colorworks_animation_rocket(
-            scene, index, rocket->starts_ms);
+            scene, index, rocket->starts_millisecondss);
         assert(launch.phase == KCT_COLORWORKS_FLIGHT);
         assert(launch.x == rocket->launch_x);
         assert(launch.y == rocket->launch_y);
 
-        int64_t burst_at = rocket->starts_ms + rocket->flight_ms;
+        int64_t burst_at = rocket->starts_milliseconds + rocket->flight_milliseconds;
         kct_colorworks_sample explosion = kct_colorworks_animation_rocket(
             scene, index, burst_at);
         assert(explosion.phase == KCT_COLORWORKS_EXPLOSION);
@@ -66,7 +66,7 @@ static void check_salvo(const kct_colorworks_animation *scene,
         assert(spark.x > rocket->burst_x);
         assert(spark.opacity < 255u && spark.opacity > 0u);
 
-        int64_t finished = burst_at + rocket->explosion_ms;
+        int64_t finished = burst_at + rocket->explosion_milliseconds;
         assert(kct_colorworks_animation_rocket(scene, index,
             finished).phase == KCT_COLORWORKS_IDLE);
         frame = kct_colorworks_animation_explosion(scene, index,
@@ -74,7 +74,7 @@ static void check_salvo(const kct_colorworks_animation *scene,
         assert(kct_colorworks_animation_spark(&frame, 0u).phase ==
             KCT_COLORWORKS_IDLE);
         // Every rocket completes before the next salvo is due.
-        assert(finished < launch_time + KCT_COLORWORKS_SALVO_PERIOD_MS);
+        assert(finished < launch_time + KCT_COLORWORKS_SALVO_PERIOD_MILLISECONDS);
     }
 }
 
@@ -90,11 +90,11 @@ int main(void)
     assert(kct_colorworks_animation_initialize(&scene, 480, 272, 100));
     assert(!kct_colorworks_animation_step(&scene, 99));
     for(unsigned int cycle = 0u; cycle < 8u; cycle++) {
-        int64_t now_ms = 100 + (int64_t)cycle * 2000;
-        assert(kct_colorworks_animation_step(&scene, now_ms));
-        check_salvo(&scene, (uint8_t)(2u + 2u * (cycle % 4u)), now_ms);
-        assert(!kct_colorworks_animation_step(&scene, now_ms));
-        assert(!kct_colorworks_animation_step(&scene, now_ms + 1999));
+        int64_t now_milliseconds = 100 + (int64_t)cycle * 2000;
+        assert(kct_colorworks_animation_step(&scene, now_milliseconds));
+        check_salvo(&scene, (uint8_t)(2u + 2u * (cycle % 4u)), now_milliseconds);
+        assert(!kct_colorworks_animation_step(&scene, now_milliseconds));
+        assert(!kct_colorworks_animation_step(&scene, now_milliseconds + 1999));
     }
 
     // A late application tick cannot cause a catch-up explosion storm.

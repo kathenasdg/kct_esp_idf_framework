@@ -48,7 +48,7 @@ bool kct_motion_visual_stage_steps(kct_motion_visual_phase phase,
 }
 
 bool kct_motion_visual_sample_next(kct_motion_visual_sampler *sampler,
-    uint32_t now_ms, int32_t top_millidegrees, int32_t side_millidegrees,
+    uint32_t now_milliseconds, int32_t top_millidegrees, int32_t side_millidegrees,
     kct_motion_visual_phase phase, bool finished,
     kct_motion_visual_sample *sample)
 {
@@ -62,7 +62,7 @@ bool kct_motion_visual_sample_next(kct_motion_visual_sampler *sampler,
         top_millidegrees : side_millidegrees;
     if(!sampler->started) {
         sampler->started = true;
-        sampler->started_ms = now_ms;
+        sampler->started_milliseconds = now_milliseconds;
         sampler->last_second = 0u;
         sampler->previous_millidegrees = active_millidegrees;
         sampler->previous_phase = phase;
@@ -70,7 +70,7 @@ bool kct_motion_visual_sample_next(kct_motion_visual_sampler *sampler,
         sample->direction = KCT_MOTION_VISUAL_STILL;
     } else {
         uint32_t elapsed_seconds =
-            (uint32_t)(now_ms - sampler->started_ms) / 1000u;
+            (uint32_t)(now_milliseconds - sampler->started_milliseconds) / 1000u;
         // A new phase must be shown immediately even if the last sample
         // was less than a second ago. Otherwise sample every second.
         bool new_phase = phase != sampler->previous_phase;

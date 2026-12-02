@@ -29,7 +29,7 @@ esp_err_t kct_display_controllers_rgb_write_pixel(
     kct_display_controllers *display, uint16_t pixel_x,
     uint16_t pixel_y, uint16_t pixel_colour);
 
-/// @brief Fill a rectangle using a bounded, temporary pixel buffer.
+/// @brief Fill a rectangle directly in the driver-owned RGB framebuffer.
 esp_err_t kct_display_controllers_rgb_fill_rectangle(
     kct_display_controllers *display, uint16_t start_x, uint16_t start_y,
     uint16_t end_x, uint16_t end_y, uint16_t pixel_colour);

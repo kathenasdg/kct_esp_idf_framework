@@ -56,7 +56,8 @@ esp_err_t kct_touch_controllers_gt911_prepare(
     }
 
     vTaskDelay(pdMS_TO_TICKS(10u));
-    esp_rom_delay_us(200u); ///< GT911 address-select setup interval > 100 us.
+    ///< GT911 address-select setup interval > 100 microseconds.
+    esp_rom_delay_us(200u);
 
     result = gpio_set_level(rst, 1u);
     if(result != ESP_OK) {

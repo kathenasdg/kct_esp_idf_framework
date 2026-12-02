@@ -18,6 +18,7 @@
 
 #include "kct_device_session.h"
 #include "kct_lvgl_system.h"
+
 #include "colorworks_animation.h"
 
 // Use permanent LVGL objects for every rocket, trail and spark. Recycling
@@ -37,8 +38,8 @@ typedef struct {
     lv_obj_t *salvo_label;
     uint32_t completed_frames;
     uint32_t displayed_fps;
-    int64_t fps_window_ms;
-    int64_t last_animation_ms;
+    int64_t fps_window_milliseconds;
+    int64_t last_animation_milliseconds;
     bool drawn_in_refresh;
 } kct_colorworks_view;
 
@@ -81,42 +82,43 @@ static bool build_stars(lv_obj_t *screen, int32_t width, int32_t height)
         seed = seed * 1664525u + 1013904223u;
         int32_t x = (int32_t)(seed % (uint32_t)(width - 8));
         seed = seed * 1664525u + 1013904223u;
-        int32_t y = 36 +
-            (int32_t)(seed % (uint32_t)(height - 83));
+        int32_t y = 36 + (int32_t)(seed % (uint32_t)(height - 83));
         uint32_t colour = index % 3u == 0u ? 0x9CB5DDu :
             (index % 3u == 1u ? 0x56719Bu : 0xDFEBFFu);
-        lv_obj_t *star = make_dot(screen, index % 5u == 0u ? 3 : 2,
-            colour);
+
+        lv_obj_t *star = make_dot(screen, index % 5u == 0u ? 3 : 2, colour);
         if(star == NULL) {
             return false;
         }
         lv_obj_set_pos(star, x, y);
     }
+
     return true;
 }
 
-/// @brief Draw a quiet city silhouette beneath the launch positions.
+/// @brief Draw a horizon silhouette beneath the launch positions.
 static bool build_horizon(lv_obj_t *screen, int32_t width,
     int32_t height)
 {
-    for(int32_t building = 0; building < 12; building++) {
-        int32_t left = building * width / 12;
-        int32_t right = (building + 1) * width / 12;
-        int32_t tall = 13 + (building * 23 + 7) % 24;
+    for(int32_t horizon = 0; horizon < 12; horizon++) {
+        int32_t left = horizon * width / 12;
+        int32_t right = (horizon + 1) * width / 12;
+        int32_t tall = 13 + (horizon * 23 + 7) % 24;
         lv_obj_t *shape = lv_obj_create(screen);
         if(shape == NULL) {
             return false;
         }
+
         lv_obj_set_pos(shape, left, height - tall);
         lv_obj_set_size(shape, right - left + 1, tall);
         lv_obj_set_style_pad_all(shape, 0, LV_PART_MAIN);
         lv_obj_set_style_border_width(shape, 0, LV_PART_MAIN);
         lv_obj_set_style_shadow_width(shape, 0, LV_PART_MAIN);
         lv_obj_set_style_radius(shape, 0, LV_PART_MAIN);
-        lv_obj_set_style_bg_color(shape,
-            lv_color_hex(0x121B31u), LV_PART_MAIN);
+        lv_obj_set_style_bg_color(shape, lv_color_hex(0x121B31u), LV_PART_MAIN);
         lv_obj_remove_flag(shape, LV_OBJ_FLAG_SCROLLABLE);
     }
+
     return true;
 }
 
@@ -133,6 +135,7 @@ static bool build_rockets(lv_obj_t *screen)
            rocket->head == NULL) {
             return false;
         }
+
         lv_obj_set_size(rocket->trail, 3, 18);
         lv_obj_add_flag(rocket->trail, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(rocket->glow, LV_OBJ_FLAG_HIDDEN);
@@ -148,6 +151,7 @@ static bool build_rockets(lv_obj_t *screen)
             lv_obj_add_flag(rocket->sparks[spark], LV_OBJ_FLAG_HIDDEN);
         }
     }
+
     return true;
 }
 
@@ -193,10 +197,10 @@ static bool build_screen(void)
         graphics.lvgl_display);
     int32_t height = lv_display_get_vertical_resolution(
         graphics.lvgl_display);
-    int64_t now_ms = esp_timer_get_time() / 1000;
+    int64_t now_milliseconds = esp_timer_get_time() / 1000;
 
     if(!kct_colorworks_animation_initialize(&view.animation,
-        width, height, now_ms)) {
+        width, height, now_milliseconds)) {
         printf("Colorworks needs a display of at least 240 x 180.\n");
         return false;
     }
@@ -213,8 +217,8 @@ static bool build_screen(void)
         return false;
     }
 
-    view.fps_window_ms = now_ms;
-    view.last_animation_ms = now_ms - 34;
+    view.fps_window_milliseconds = now_milliseconds;
+    view.last_animation_milliseconds = now_milliseconds - 34;
 
     return true;
 }
@@ -236,16 +240,16 @@ static void display_event(lv_event_t *event)
     }
 }
 
-/// @brief Refresh the FPS label once per second, not on every timer tick.
-static void sample_fps(int64_t now_ms)
+/// @brief Refresh the FPS label every second, not on every timer tick.
+static void sample_frames(int64_t now_milliseconds)
 {
-    int64_t elapsed = now_ms - view.fps_window_ms;
+    int64_t elapsed = now_milliseconds - view.fps_window_milliseconds;
     if(elapsed < 1000) {
         return;
     }
 
-    uint32_t fps = (uint32_t)((uint64_t)view.completed_frames *
-        1000u / (uint64_t)elapsed);
+    uint32_t fps = (view.completed_frames *
+        1000u / (uint32_t)elapsed);
     if(fps != view.displayed_fps) {
         char message[24];
         snprintf(message, sizeof(message), "Refresh %lu", (unsigned long)fps);
@@ -254,7 +258,7 @@ static void sample_fps(int64_t now_ms)
     }
 
     view.completed_frames = 0u;
-    view.fps_window_ms = now_ms;
+    view.fps_window_milliseconds = now_milliseconds;
 }
 
 /// @brief Hide a previous animation phase before showing the next one.
@@ -311,11 +315,11 @@ static void colour_new_salvo(void)
 }
 
 /// @brief Move one rocket and its fragments using the model's time sample.
-static void render_rocket(uint8_t index, int64_t now_ms)
+static void render_rocket(uint8_t index, int64_t now_milliseconds)
 {
     kct_colorworks_rocket_view *rocket = &view.rockets[index];
     kct_colorworks_sample sample = kct_colorworks_animation_rocket(
-        &view.animation, index, now_ms);
+        &view.animation, index, now_milliseconds);
     change_phase(rocket, sample.phase);
 
     if(sample.phase == KCT_COLORWORKS_FLIGHT) {
@@ -325,7 +329,7 @@ static void render_rocket(uint8_t index, int64_t now_ms)
     } else if(sample.phase == KCT_COLORWORKS_EXPLOSION) {
         kct_colorworks_explosion_frame frame =
             kct_colorworks_animation_explosion(&view.animation,
-                index, now_ms);
+                index, now_milliseconds);
         for(uint8_t spark = 0u; spark < KCT_COLORWORKS_SPARKS;
             spark++) {
             kct_colorworks_sample point = kct_colorworks_animation_spark(
@@ -340,22 +344,22 @@ static void render_rocket(uint8_t index, int64_t now_ms)
 }
 
 /// @brief Advance the scene at no more than about 30 animation steps/s.
-static void update_animation(int64_t now_ms)
+static void update_animation(int64_t now_milliseconds)
 {
-    if(kct_colorworks_animation_step(&view.animation, now_ms)) {
+    if(kct_colorworks_animation_step(&view.animation, now_milliseconds)) {
         colour_new_salvo();
         printf("Colorworks: %u rockets launched.\n",
             (unsigned int)view.animation.last_salvo_count);
     }
 
-    if(now_ms - view.last_animation_ms < 33) {
+    if(now_milliseconds - view.last_animation_milliseconds < 33) {
         return;
     }
 
-    view.last_animation_ms = now_ms;
+    view.last_animation_milliseconds = now_milliseconds;
     for(uint8_t index = 0u; index < KCT_COLORWORKS_MAX_ROCKETS;
         index++) {
-        render_rocket(index, now_ms);
+        render_rocket(index, now_milliseconds);
     }
 }
 
@@ -397,15 +401,15 @@ void app_main(void)
     // Varying counts are intentional: 2, 4, 6 and 8, then repeat.
     bool stack_reported = false;
     while(true) {
-        uint32_t next_delay_ms = 10u;
-        result = kct_lvgl_system_process(&graphics, &next_delay_ms);
+        uint32_t next_delay_milliseconds = 10u;
+        result = kct_lvgl_system_process(&graphics, &next_delay_milliseconds);
         if(result != ESP_OK) {
             printf("Colorworks LVGL error: %s\n", esp_err_to_name(result));
             break;
         }
-        int64_t now_ms = esp_timer_get_time() / 1000;
-        update_animation(now_ms);
-        sample_fps(now_ms);
+        int64_t now_milliseconds = esp_timer_get_time() / 1000;
+        update_animation(now_milliseconds);
+        sample_frames(now_milliseconds);
         if(!stack_reported && view.animation.salvo_number >= 2u) {
             unsigned long remaining =
                 (unsigned long)uxTaskGetStackHighWaterMark(NULL);
@@ -416,7 +420,7 @@ void app_main(void)
             }
             stack_reported = true;
         }
-        TickType_t ticks = pdMS_TO_TICKS(next_delay_ms);
+        TickType_t ticks = pdMS_TO_TICKS(next_delay_milliseconds);
         vTaskDelay(ticks > 0u ? ticks : 1u);
     }
 

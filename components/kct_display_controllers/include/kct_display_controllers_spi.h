@@ -35,4 +35,8 @@ esp_err_t kct_display_controllers_spi_fill_pixels(
     kct_display_controllers *display,
     uint16_t pixel_colour, uint32_t pixel_count);
 
+/// @brief Convert native RGB565 directly into the hardware SPI DMA buffer.
+esp_err_t kct_display_controllers_spi_write_rgb565(
+    kct_display_controllers *display, const uint16_t *pixels, size_t count);
+
 // End of file.

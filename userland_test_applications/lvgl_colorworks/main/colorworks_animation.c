@@ -47,7 +47,7 @@ static int32_t clamp_position(int32_t value, int32_t min, int32_t max)
 }
 
 bool kct_colorworks_animation_initialize(kct_colorworks_animation *scene,
-    int32_t width, int32_t height, int64_t now_ms)
+    int32_t width, int32_t height, int64_t now_milliseconds)
 {
     if(scene == NULL || width < 240 || height < 180) {
         return false;
@@ -56,7 +56,7 @@ bool kct_colorworks_animation_initialize(kct_colorworks_animation *scene,
     memset(scene, 0, sizeof(*scene));
     scene->width = width;
     scene->height = height;
-    scene->next_salvo_ms = now_ms;
+    scene->next_salvo_milliseconds = now_milliseconds;
     scene->random_state = 0xAD53C71Bu;
     scene->initialised = true;
 
@@ -64,10 +64,10 @@ bool kct_colorworks_animation_initialize(kct_colorworks_animation *scene,
 }
 
 bool kct_colorworks_animation_step(kct_colorworks_animation *scene,
-    int64_t now_ms)
+    int64_t now_milliseconds)
 {
     if(scene == NULL || !scene->initialised ||
-       now_ms < scene->next_salvo_ms) {
+       now_milliseconds < scene->next_salvo_milliseconds) {
         return false;
     }
 
@@ -76,7 +76,7 @@ bool kct_colorworks_animation_step(kct_colorworks_animation *scene,
     uint8_t count = (uint8_t)(2u + 2u * (scene->salvo_number % 4u));
     scene->last_salvo_count = count;
     scene->salvo_number++;
-    scene->next_salvo_ms = now_ms + KCT_COLORWORKS_SALVO_PERIOD_MS;
+    scene->next_salvo_milliseconds = now_milliseconds + KCT_COLORWORKS_SALVO_PERIOD_MILLISECONDS;
 
     for(uint8_t index = 0u; index < KCT_COLORWORKS_MAX_ROCKETS; index++) {
         kct_colorworks_rocket *rocket = &scene->rockets[index];
@@ -90,17 +90,15 @@ bool kct_colorworks_animation_step(kct_colorworks_animation *scene,
         int32_t lane = (int32_t)((int64_t)scene->width * (index + 1u) /
             (count + 1u));
         int32_t jitter = (int32_t)(next_random(scene) % 41u) - 20;
-        rocket->launch_x = clamp_position(lane + jitter, 10,
-            scene->width - 10);
+        rocket->launch_x = clamp_position(lane + jitter, 10, scene->width - 10);
         jitter = (int32_t)(next_random(scene) % 71u) - 25;
-        rocket->burst_x = clamp_position(lane + jitter, 44,
-            scene->width - 22);
+        rocket->burst_x = clamp_position(lane + jitter, 44, scene->width - 22);
         rocket->launch_y = scene->height - 15;
         rocket->burst_y = scene->height / 5 +
             (int32_t)(next_random(scene) % (uint32_t)(scene->height / 5));
-        rocket->starts_ms = now_ms + (int64_t)index * 45;
-        rocket->flight_ms = (uint16_t)(540u + next_random(scene) % 150u);
-        rocket->explosion_ms = 780u;
+        rocket->starts_milliseconds = now_milliseconds + (int64_t)index * 45;
+        rocket->flight_milliseconds = (uint16_t)(540u + next_random(scene) % 150u);
+        rocket->explosion_milliseconds = 780u;
         rocket->palette = (uint8_t)(next_random(scene) % 8u);
     }
 
@@ -109,7 +107,7 @@ bool kct_colorworks_animation_step(kct_colorworks_animation *scene,
 
 kct_colorworks_sample kct_colorworks_animation_rocket(
     const kct_colorworks_animation *scene, uint8_t rocket_index,
-    int64_t now_ms)
+    int64_t now_milliseconds)
 {
     kct_colorworks_sample sample = {0};
     if(scene == NULL || !scene->initialised ||
@@ -118,32 +116,32 @@ kct_colorworks_sample kct_colorworks_animation_rocket(
     }
 
     const kct_colorworks_rocket *rocket = &scene->rockets[rocket_index];
-    if(!rocket->scheduled || now_ms < rocket->starts_ms) {
+    if(!rocket->scheduled || now_milliseconds < rocket->starts_milliseconds) {
         return sample;
     }
 
-    int64_t age = now_ms - rocket->starts_ms;
+    int64_t age = now_milliseconds - rocket->starts_milliseconds;
     sample.x = rocket->burst_x;
     sample.y = rocket->burst_y;
-    if(age < rocket->flight_ms) {
+    if(age < rocket->flight_milliseconds) {
         // An ease-out makes the rocket slow just before it explodes.
         // Integer arithmetic keeps the same timing on all ESP32 targets.
-        int64_t remaining = rocket->flight_ms - age;
+        int64_t remaining = rocket->flight_milliseconds - age;
         int64_t ease = 1000000 -
             remaining * remaining * 1000000 /
-            ((int64_t)rocket->flight_ms * rocket->flight_ms);
+            ((int64_t)rocket->flight_milliseconds * rocket->flight_milliseconds);
         sample.x = rocket->launch_x + (int32_t)(
             (rocket->burst_x - rocket->launch_x) * ease / 1000000);
         sample.y = rocket->launch_y + (int32_t)(
             (rocket->burst_y - rocket->launch_y) * ease / 1000000);
         sample.phase = KCT_COLORWORKS_FLIGHT;
         sample.opacity = 255u;
-    } else if(age < (int64_t)rocket->flight_ms +
-        rocket->explosion_ms) {
+    } else if(age < (int64_t)rocket->flight_milliseconds +
+        rocket->explosion_milliseconds) {
         sample.phase = KCT_COLORWORKS_EXPLOSION;
         sample.opacity = (uint8_t)(255u *
-            (rocket->flight_ms + rocket->explosion_ms - age) /
-            rocket->explosion_ms);
+            (rocket->flight_milliseconds + rocket->explosion_milliseconds - age) /
+            rocket->explosion_milliseconds);
     }
 
     return sample;
@@ -151,7 +149,7 @@ kct_colorworks_sample kct_colorworks_animation_rocket(
 
 kct_colorworks_explosion_frame kct_colorworks_animation_explosion(
     const kct_colorworks_animation *scene, uint8_t rocket_index,
-    int64_t now_ms)
+    int64_t now_milliseconds)
 {
     kct_colorworks_explosion_frame frame = {0};
     if(scene == NULL || !scene->initialised ||
@@ -159,21 +157,21 @@ kct_colorworks_explosion_frame kct_colorworks_animation_explosion(
         return frame;
     }
     frame.centre = kct_colorworks_animation_rocket(scene,
-        rocket_index, now_ms);
+        rocket_index, now_milliseconds);
     if(frame.centre.phase != KCT_COLORWORKS_EXPLOSION) {
         return frame;
     }
 
     const kct_colorworks_rocket *rocket = &scene->rockets[rocket_index];
-    const int64_t age = now_ms - rocket->starts_ms - rocket->flight_ms;
+    const int64_t age = now_milliseconds - rocket->starts_milliseconds - rocket->flight_milliseconds;
     // One gravity division and four radii per rocket, instead of those
     // calculations being repeated sixteen times in the drawing loop.
     frame.gravity_drop = (int32_t)(age * age * (scene->height / 10) /
-        ((int64_t)rocket->explosion_ms * rocket->explosion_ms));
-    for(size_t index = 0u; index < 4u; index++) {
-        int32_t radius = scene->height * (17 + (int32_t)index) / 100;
+        ((int64_t)rocket->explosion_milliseconds * rocket->explosion_milliseconds));
+    for(int32_t index = 0u; index < 4u; index++) {
+        int32_t radius = scene->height * (16 + index) / 100;
         frame.distance[index] = (int32_t)(age * radius /
-            rocket->explosion_ms);
+            rocket->explosion_milliseconds);
     }
     return frame;
 }

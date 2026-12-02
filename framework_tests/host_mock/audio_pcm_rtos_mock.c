@@ -125,7 +125,7 @@ int xQueueSend(QueueHandle_t queue, const void *item, TickType_t ticks)
     memcpy(queue->items + tail * queue->item_size, item,
         queue->item_size);
     queue->count++;
-    if(queue->count > peak_queue_depth) {
+    if(queue->capacity == 4u && queue->count > peak_queue_depth) {
         peak_queue_depth = queue->count;
     }
     (void)pthread_cond_signal(&queue->available);

@@ -177,7 +177,7 @@ static const int32_t *kct_motion_biped_reference(
 {
     if(control->queue_count > 0) {
         size_t index = (control->queue_head + control->queue_count - 1u) %
-            KCT_MOTION_QUEUE_LENGTH;
+            control->queue_capacity;
         return control->queue[index].destination_millidegrees;
     }
     if(control->segment_active) {
@@ -189,7 +189,7 @@ static const int32_t *kct_motion_biped_reference(
 esp_err_t kct_motion_control_plan_biped_step(
     kct_motion_control *control, const kct_motion_biped *body,
     kct_motion_side moving_leg, int32_t step_mm, int32_t lift_mm,
-    uint32_t duration_ms)
+    uint32_t duration_milliseconds)
 {
     if(control == NULL || body == NULL ||
         (control->state != KCT_MOTION_STATE_READY &&
@@ -197,8 +197,9 @@ esp_err_t kct_motion_control_plan_biped_step(
         (moving_leg != KCT_MOTION_SIDE_LEFT &&
         moving_leg != KCT_MOTION_SIDE_RIGHT) ||
         control->read_support == NULL ||
-        control->queue_count > KCT_MOTION_QUEUE_LENGTH - 2u ||
-        duration_ms < 40u || duration_ms > KCT_MOTION_MAX_DURATION_MS ||
+        control->queue_count > control->queue_capacity - 2u ||
+        duration_milliseconds < 40u ||
+        duration_milliseconds > KCT_MOTION_MAX_DURATION_MILLISECONDS ||
         step_mm < -KCT_MOTION_MAX_LINK_MM * 2 ||
         step_mm > KCT_MOTION_MAX_LINK_MM * 2 ||
         lift_mm <= 0 || lift_mm > KCT_MOTION_MAX_LINK_MM * 2 ||
@@ -258,20 +259,20 @@ esp_err_t kct_motion_control_plan_biped_step(
     lifted[moving->bend_joint] = lifted_bend;
     landed[moving->root_joint] = landed_root;
     landed[moving->bend_joint] = landed_bend;
-    uint32_t first_ms = duration_ms / 2u;
-    uint32_t second_ms = duration_ms - first_ms;
+    uint32_t first_milliseconds = duration_milliseconds / 2u;
+    uint32_t second_milliseconds = duration_milliseconds - first_milliseconds;
 
     // Validate both poses before committing either one to the queue.
     if(kct_motion_validate_segment(control, reference,
-        lifted, first_ms) != ESP_OK ||
+        lifted, first_milliseconds) != ESP_OK ||
         kct_motion_validate_segment(control, lifted,
-            landed, second_ms) != ESP_OK) {
+            landed, second_milliseconds) != ESP_OK) {
         return ESP_ERR_INVALID_ARG;
     }
 
     size_t first = (control->queue_head + control->queue_count) %
-        KCT_MOTION_QUEUE_LENGTH;
-    size_t second = (first + 1u) % KCT_MOTION_QUEUE_LENGTH;
+        control->queue_capacity;
+    size_t second = (first + 1u) % control->queue_capacity;
     // Preserve the permanent backing pointers for both queue slots.
     // Clearing a slot structure would orphan its destination allocation.
     control->queue[first].stepped = false;
@@ -284,8 +285,8 @@ esp_err_t kct_motion_control_plan_biped_step(
         control->joint_count * sizeof(int32_t));
     memcpy(control->queue[second].destination_millidegrees, landed,
         control->joint_count * sizeof(int32_t));
-    control->queue[first].duration_ms = first_ms;
-    control->queue[second].duration_ms = second_ms;
+    control->queue[first].duration_milliseconds= first_milliseconds;
+    control->queue[second].duration_milliseconds = second_milliseconds;
     control->queue[first].check_support = true;
     control->queue[second].check_support = true;
     control->queue[first].needed_support = needed;

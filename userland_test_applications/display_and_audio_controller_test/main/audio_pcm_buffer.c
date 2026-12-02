@@ -8,6 +8,8 @@
 /// License: GPL-3.0-or-later
 ///
 
+#include "kct_resource_configuration.h"
+
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -50,17 +52,18 @@ static esp_err_t write_block(kct_audio_test_pcm_output *output,
 static void writer_task(void *argument)
 {
     kct_audio_test_pcm_output *output = argument;
-    kct_audio_test_pcm_block block = {0};
+    kct_audio_test_pcm_block *block = NULL;
     esp_err_t result = ESP_OK;
     while(xQueueReceive(output->queue, &block, portMAX_DELAY) == pdTRUE) {
-        if(block.length == 0u) {
+        if(block == NULL) {
             break;
         }
         // After a failed write, keep draining to unblock the producer.
         // The first write error is reported once both tasks have joined.
         if(result == ESP_OK) {
-            result = write_block(output, &block);
+            result = write_block(output, block);
         }
+        (void)xQueueSend(output->free_blocks, &block, portMAX_DELAY);
     }
     output->writer_result = result;
     xSemaphoreGive(output->finished);
@@ -73,8 +76,9 @@ static esp_err_t start_writer(kct_audio_test_pcm_output *output)
     if(output->started) {
         return ESP_OK;
     }
-    // The task's stack also holds one 4096-byte queue receive block.
-    if(xTaskCreate(writer_task, "kct_audio_pcm", 8192u, output, 5u,
+    // The pool owns the PCM payload, not the writer task stack.
+    if(xTaskCreate(writer_task, "kct_audio_pcm",
+        KCT_AUDIO_WRITER_STACK_BYTES, output, 5u,
         &output->writer) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
@@ -100,23 +104,27 @@ esp_err_t kct_audio_test_pcm_begin(kct_audio_test_pcm_output *output,
     }
     *output = (kct_audio_test_pcm_output){0};
     output->queue = xQueueCreate(kct_audio_pcm_queue_blocks,
-        sizeof(kct_audio_test_pcm_block));
+        sizeof(kct_audio_test_pcm_block *));
     if(output->queue == NULL) {
         return ESP_ERR_NO_MEM;
     }
-    // Keep the 4 KiB staging block off app_main's modest task stack.
-    output->staging = malloc(sizeof(*output->staging));
-    if(output->staging == NULL) {
+    const size_t pool_count = kct_audio_pcm_queue_blocks + 1u;
+    output->free_blocks = xQueueCreate(pool_count,
+        sizeof(kct_audio_test_pcm_block *));
+    output->pool = malloc(pool_count * sizeof(*output->pool));
+    output->finished = xSemaphoreCreateBinary();
+    if(output->free_blocks == NULL || output->pool == NULL ||
+        output->finished == NULL) {
+        if(output->free_blocks != NULL) vQueueDelete(output->free_blocks);
+        if(output->finished != NULL) vSemaphoreDelete(output->finished);
+        free(output->pool);
         vQueueDelete(output->queue);
         *output = (kct_audio_test_pcm_output){0};
         return ESP_ERR_NO_MEM;
     }
-    output->finished = xSemaphoreCreateBinary();
-    if(output->finished == NULL) {
-        free(output->staging);
-        vQueueDelete(output->queue);
-        *output = (kct_audio_test_pcm_output){0};
-        return ESP_ERR_NO_MEM;
+    for(size_t i = 0u; i < pool_count; i++) {
+        kct_audio_test_pcm_block *block = &output->pool[i];
+        (void)xQueueSend(output->free_blocks, &block, 0u);
     }
     output->audio = audio;
     output->frame_size = frame_size;
@@ -135,23 +143,33 @@ esp_err_t kct_audio_test_pcm_write(kct_audio_test_pcm_output *output,
     }
     size_t offset = 0u;
     while(offset < length) {
-        kct_audio_test_pcm_block *block = output->staging;
+        kct_audio_test_pcm_block *block = NULL;
+        if(xQueueReceive(output->free_blocks, &block, 0u) != pdTRUE) {
+            const esp_err_t result = start_writer(output);
+            if(result != ESP_OK) return result;
+            if(xQueueReceive(output->free_blocks, &block,
+                pdMS_TO_TICKS(5000u)) != pdTRUE) return ESP_ERR_TIMEOUT;
+        }
         block->length = length - offset;
         if(block->length > sizeof(block->bytes)) {
             block->length = sizeof(block->bytes);
         }
         memcpy(block->bytes, pcm + offset, block->length);
-        if(xQueueSend(output->queue, block, 0u) != pdTRUE) {
+        const size_t count = block->length;
+        if(xQueueSend(output->queue, &block, 0u) != pdTRUE) {
             const esp_err_t result = start_writer(output);
             if(result != ESP_OK) {
+                (void)xQueueSend(output->free_blocks, &block, 0u);
                 return result;
             }
-            if(xQueueSend(output->queue, block,
+            if(xQueueSend(output->queue, &block,
                 pdMS_TO_TICKS(5000u)) != pdTRUE) {
+                (void)xQueueSend(output->free_blocks, &block, 0u);
                 return ESP_ERR_TIMEOUT;
             }
         }
-        offset += block->length;
+        // The writer may already have returned the block to the pool.
+        offset += count;
     }
     return ESP_OK;
 }
@@ -170,8 +188,8 @@ esp_err_t kct_audio_test_pcm_finish(kct_audio_test_pcm_output *output,
         // No task owns the queue or completion semaphore in this case.
     } else if(start_writer(output) == ESP_OK) {
         // An empty block terminates the consumer after preceding audio.
-        output->staging->length = 0u;
-        if(xQueueSend(output->queue, output->staging,
+        kct_audio_test_pcm_block *end = NULL;
+        if(xQueueSend(output->queue, &end,
             portMAX_DELAY) != pdTRUE) {
             if(result == ESP_OK) {
                 result = ESP_FAIL;
@@ -188,7 +206,8 @@ esp_err_t kct_audio_test_pcm_finish(kct_audio_test_pcm_output *output,
     }
     vQueueDelete(output->queue);
     vSemaphoreDelete(output->finished);
-    free(output->staging);
+    vQueueDelete(output->free_blocks);
+    free(output->pool);
     *output = (kct_audio_test_pcm_output){0};
     return result;
 }

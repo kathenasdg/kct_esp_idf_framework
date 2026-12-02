@@ -31,14 +31,15 @@ typedef struct {
     kct_touch_display_controller *touch; ///< Optional borrowed touch device.
     lv_display_t *lvgl_display; ///< LVGL-owned display registration.
     lv_indev_t *lvgl_input; ///< Optional LVGL touch registration.
-    uint8_t *draw_buffer; ///< Framework-owned partial drawing buffer.
-    size_t draw_buffer_bytes; ///< Drawing buffer allocation in bytes.
+    uint8_t *draw_buffer; ///< Owned partial buffer or borrowed RGB framebuffer.
+    size_t draw_buffer_bytes; ///< Drawing buffer size in bytes.
+    bool rgb_direct; ///< True while borrowing the RGB panel framebuffer.
     esp_err_t last_error; ///< First error during a display or touch update.
     bool initialized; ///< True after successful setup.
     bool touch_interrupt_aware; ///< Optional GT911 interrupt-aware polling.
     bool touch_was_pressed; ///< Keep contact release checks responsive.
-    uint32_t touch_last_read_ms; ///< Last actual I2C input sample.
-    uint16_t touch_idle_fallback_ms; ///< Idle read interval, in milliseconds.
+    uint32_t touch_last_read_milliseconds; ///< Last actual I2C input sample.
+    uint16_t touch_idle_fallback_milliseconds; ///< Idle read interval, in milliseconds.
 } kct_lvgl_system;
 
 /// @brief Start LVGL on an existing display with optional touch.
@@ -49,8 +50,12 @@ typedef struct {
 /// @param display An initialised KCT display that remains owned by the caller.
 /// @param touch An optional initialised KCT touch-display controller.
 /// @param buffer_rows Number of screen rows in the partial drawing buffer.
-/// Zero sizes the buffer around 32 KiB for the active panel width.
-/// Allocation falls back to fewer rows if memory is tight.
+/// Zero selects the resource-profile size for serial displays. Serial buffer
+/// allocation may fall back to fewer rows if memory is tight. For RGB panels,
+/// this parameter is ignored: the driver-owned full framebuffer is mandatory.
+/// RGB direct mode is single-buffered and can exhibit tearing. No RGB
+/// partial-buffer fallback is provided. Do not rotate or reconfigure the
+/// LVGL display or write to the panel independently while it is attached.
 /// @return ESP_OK or an ESP-IDF error; no hardware ownership changes.
 esp_err_t kct_lvgl_system_initialize(kct_lvgl_system *ui,
     kct_display_controllers *display,
@@ -71,14 +76,14 @@ esp_err_t kct_lvgl_system_initialize_display(kct_lvgl_system *ui,
 /// periodic fallback prevents one missed interrupt blocking further touches.
 /// @note Disabled by default; verify interrupt polarity on real hardware.
 esp_err_t kct_lvgl_system_set_touch_interrupt_aware(kct_lvgl_system *ui,
-    bool enabled, uint16_t idle_fallback_ms);
+    bool enabled, uint16_t idle_fallback_milliseconds);
 
 /// @brief Process drawing, timers and touch events once.
 /// @details Call often from one task. The API does not start a hidden task.
 /// A graphics failure is returned so the application can stop safely.
 /// @param ui Initialised graphics object.
-/// @param next_delay_ms Optional next polling delay, clamped to 1-20 ms.
-esp_err_t kct_lvgl_system_process(kct_lvgl_system *ui, uint32_t *next_delay_ms);
+/// @param next_delay_milliseconds Optional next polling delay, clamped to 1-20 ms.
+esp_err_t kct_lvgl_system_process(kct_lvgl_system *ui, uint32_t *next_delay_milliseconds);
 
 /// @brief Remove LVGL input and display before releasing the hardware.
 esp_err_t kct_lvgl_system_deinitialize(kct_lvgl_system *ui);

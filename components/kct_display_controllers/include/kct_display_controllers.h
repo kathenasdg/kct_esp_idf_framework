@@ -181,11 +181,14 @@ typedef struct {
     SemaphoreHandle_t transaction_mutex;
     /// @brief SPI device handle owned by hardware SPI or QSPI.
     spi_device_handle_t qspi_device;
-    /// @brief Borrowed, optional 512-byte DMA scratch buffer for QSPI pixels.
-    /// @note The application retains ownership until the buffer is replaced
-    /// or display deinitialisation finishes.
-    uint8_t *qspi_scratch_buffer;
-    /// @brief Two optional framework-owned DMA buffers for repeated drawing.
+    /// @brief Mutually exclusive borrowed storage, selected by display bus.
+    union {
+        /// @brief Optional QSPI DMA scratch buffer (application-owned).
+        uint8_t *qspi_scratch_buffer;
+        /// @brief Native RGB565 scanout memory (LCD-driver-owned).
+        uint16_t *rgb_framebuffer;
+    };
+    /// @brief Two QSPI buffers, or one reusable SPI transport buffer.
     /// @note The display owns these until fast mode is disabled or closed.
     uint8_t *qspi_dma_buffers[2];
     size_t qspi_dma_capacity_bytes;
@@ -199,7 +202,30 @@ typedef struct {
     uint8_t qspi_last_command;
     /// @brief Whether the QSPI raw-data API has a valid preceding command.
     bool qspi_command_issued;
+    /// @brief Exclusive direct-rendering lease; block other pixel writers.
+    bool rgb_framebuffer_leased;
 } kct_display_controllers;
+
+/// @brief Borrow the single native RGB565 RGB scanout framebuffer.
+/// @details Task context only. Exclusive until release. No allocation or
+/// copy. The caller must serialize its writes and flushes, and release before
+/// panel teardown. Scanout may read concurrently (visible tearing possible).
+/// Non-RGB displays, unsupported geometry and unavailable memory fail.
+/// @param pixels Output driver-owned, tightly packed framebuffer base.
+/// @param bytes Output complete framebuffer size in bytes.
+esp_err_t kct_display_controllers_rgb_acquire_framebuffer(
+    kct_display_controllers *display, uint16_t **pixels, size_t *bytes);
+
+/// @brief Publish an inclusive dirty rectangle in the leased framebuffer.
+/// @details Uses the LCD driver's in-place cache writeback path; no pixel
+/// copy. The pointer must be the exact acquired framebuffer base.
+esp_err_t kct_display_controllers_rgb_flush_framebuffer(
+    kct_display_controllers *display, const uint16_t *pixels,
+    uint16_t x_start, uint16_t y_start, uint16_t x_end, uint16_t y_end);
+
+/// @brief End a direct-rendering lease without freeing panel-owned memory.
+esp_err_t kct_display_controllers_rgb_release_framebuffer(
+    kct_display_controllers *display, const uint16_t *pixels);
 
 /// @brief Validate display bus, controller, GPIO and panel configuration.
 /// @details Performs no hardware operations. Both the standalone and combined

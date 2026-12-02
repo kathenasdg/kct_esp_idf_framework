@@ -72,15 +72,16 @@ esp_err_t kct_audio_controllers_initialize_from_build_profile(
 /// @details Buffer bytes must contain complete mono or interleaved stereo
 /// frames in the configured 16- or 32-bit native little-endian sample width.
 /// A timeout may return fewer bytes than requested; inspect bytes_written.
-/// A timeout_ms of UINT32_MAX means wait indefinitely.
+/// A timeout_milliseconds of UINT32_MAX means wait indefinitely.
 /// @param controller A running controller with output enabled.
 /// @param pcm_bytes Caller-owned PCM buffer; retained only during this call.
 /// @param size_bytes Size in bytes, divisible by the audio frame size.
 /// @param bytes_written Receives transferred byte count, including on errors.
-/// @param timeout_ms Maximum wait in milliseconds (UINT32_MAX for indefinite).
+/// @param timeout_milliseconds Maximum wait in milliseconds (UINT32_MAX for
+/// indefinite).
 esp_err_t kct_audio_controllers_write(
     kct_audio_controllers *controller, const uint8_t *pcm_bytes,
-    size_t size_bytes, size_t *bytes_written, uint32_t timeout_ms);
+    size_t size_bytes, size_t *bytes_written, uint32_t timeout_milliseconds);
 
 /// @brief Read complete signed PCM frames from a configured I2S microphone.
 /// @details The device profile must explicitly enable input. This is raw PCM;
@@ -90,10 +91,11 @@ esp_err_t kct_audio_controllers_write(
 /// @param pcm_bytes Writable, caller-owned destination for captured PCM.
 /// @param size_bytes Capacity in bytes, divisible by the audio frame size.
 /// @param bytes_read Receives transferred byte count, including on errors.
-/// @param timeout_ms Maximum wait in milliseconds (UINT32_MAX for indefinite).
+/// @param timeout_milliseconds Maximum wait in milliseconds (UINT32_MAX for
+/// indefinite).
 esp_err_t kct_audio_controllers_read(
     kct_audio_controllers *controller, uint8_t *pcm_bytes,
-    size_t size_bytes, size_t *bytes_read, uint32_t timeout_ms);
+    size_t size_bytes, size_t *bytes_read, uint32_t timeout_milliseconds);
 
 /// @brief Stop both channels and release all resources held by the controller.
 /// @details Safe for a zero-initialised or already deinitialised object.

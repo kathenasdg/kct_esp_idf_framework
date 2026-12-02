@@ -127,10 +127,11 @@ void esp_audio_simple_dec_close(esp_audio_simple_dec_handle_t handle)
 
 /// @brief Simulate normal, partial, failed and completely stalled DMA writes.
 esp_err_t kct_audio_controllers_write(kct_audio_controllers *audio,
-    const uint8_t *pcm, size_t count, size_t *written, uint32_t timeout_ms)
+    const uint8_t *pcm, size_t count, size_t *written,
+    uint32_t timeout_milliseconds)
 {
     assert(audio != NULL && pcm != NULL && written != NULL);
-    assert(timeout_ms == 1000u && count > 0u && count % 4u == 0u);
+    assert(timeout_milliseconds == 1000u && count > 0u && count % 4u == 0u);
     if(fail_write) {
         *written = 0u;
         return ESP_FAIL;

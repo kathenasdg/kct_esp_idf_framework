@@ -7,6 +7,12 @@
 ///
 /// License: GPL-3.0-or-later
 ///
+
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+#include "esp_rom_sys.h"
+
 #include "kct_display_controllers_protocol.h"
 #include "kct_display_controllers_qspi.h"
 #include "kct_display_controllers_spi.h"
@@ -15,10 +21,6 @@
 #include "kct_display_controllers_st7701s.h"
 #include "kct_display_controllers_st7262.h"
 
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
-#include "esp_rom_sys.h"
-
 /// @brief Delay for a millisecond duration without overflowing the ROM delay
 /// API.
 /// @param delay_milliseconds Requested delay in milliseconds.
@@ -26,11 +28,11 @@ void kct_display_controllers_protocol_delay(uint32_t delay_milliseconds)
 {
     // Whole scheduler ticks should not keep the CPU busy while the LCD
     // settles. Only the final short interval needs the ROM microsecond delay.
-    const uint32_t tick_ms = portTICK_PERIOD_MS;
-    if(tick_ms > 0u && delay_milliseconds >= tick_ms) {
-        const uint32_t ticks = delay_milliseconds / tick_ms;
+    const uint32_t tick_milliseconds = portTICK_PERIOD_MS;
+    if(tick_milliseconds > 0u && delay_milliseconds >= tick_milliseconds) {
+        const uint32_t ticks = delay_milliseconds / tick_milliseconds;
         vTaskDelay(ticks);
-        delay_milliseconds -= ticks * tick_ms;
+        delay_milliseconds -= ticks * tick_milliseconds;
     }
 
     if(delay_milliseconds != 0u) {

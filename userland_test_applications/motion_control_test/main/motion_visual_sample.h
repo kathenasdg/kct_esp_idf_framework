@@ -54,7 +54,7 @@ typedef struct {
 
 /// @brief Sampling history stays private to the motion worker.
 typedef struct {
-    uint32_t started_ms;
+    uint32_t started_milliseconds;
     uint32_t last_second;
     int32_t previous_millidegrees;
     kct_motion_visual_phase previous_phase;
@@ -74,7 +74,7 @@ bool kct_motion_visual_stage_steps(kct_motion_visual_phase phase,
 /// computed against the other joint's preceding position. Clock wrap
 /// and skipped display seconds never interrupt the motion controller.
 bool kct_motion_visual_sample_next(kct_motion_visual_sampler *sampler,
-    uint32_t now_ms, int32_t top_millidegrees,
+    uint32_t now_milliseconds, int32_t top_millidegrees,
     int32_t side_millidegrees,
     kct_motion_visual_phase phase, bool finished,
     kct_motion_visual_sample *sample);

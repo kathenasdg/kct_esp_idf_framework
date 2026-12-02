@@ -48,6 +48,7 @@ typedef enum {
 typedef struct {
     int clk_src;
     unsigned data_width;
+    unsigned num_fbs;
     lcd_color_format_t in_color_format;
     lcd_color_format_t out_color_format;
     int disp_gpio_num, pclk_gpio_num, hsync_gpio_num, vsync_gpio_num,
@@ -60,5 +61,9 @@ typedef struct {
 /// @brief Record RGB565 bus pins, timing and PSRAM framebuffer preference.
 esp_err_t esp_lcd_new_rgb_panel(const esp_lcd_rgb_panel_config_t *cfg,
     esp_lcd_panel_handle_t *panel);
+
+/// @brief Borrow the mock driver's native framebuffer without copying.
+esp_err_t esp_lcd_rgb_panel_get_frame_buffer(esp_lcd_panel_handle_t panel,
+    uint32_t fb_num, void **fb0, ...);
 
 // End of file.

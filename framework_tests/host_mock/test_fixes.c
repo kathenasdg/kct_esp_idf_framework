@@ -17,6 +17,7 @@
 // geometry, GPIO state and cross-thread locking instead of physical signals.
 
 #include <assert.h>
+#include "kct_resource_configuration.h"
 #include <pthread.h>
 #include <sched.h>
 #include <stdint.h>
@@ -48,7 +49,7 @@
 // worker_id and event_switches detect interleaved drawing by two callers.
 struct kct_mock_semaphore { pthread_mutex_t lock; };
 // Record long inter-step waits independently from short STEP pulse widths.
-static uint32_t ramp_wait_us[32];
+static uint32_t ramp_wait_microseconds[32];
 static size_t ramp_wait_count;
 static int gpio_levels[GPIO_NUM_MAX];
 static int gpio_modes[GPIO_NUM_MAX];
@@ -130,6 +131,7 @@ static int spi_four_pin;
 static int spi_four_pin_commands;
 static int spi_four_pin_bytes;
 static int spi_four_pin_pixel_bytes;
+static uint8_t spi_four_pin_last_pixels[8];
 static uint8_t spi_four_pin_last_command;
 static int spi_four_pin_cs_continued;
 
@@ -140,6 +142,10 @@ static int spi_four_pin_cs_continued;
 struct mock_lcd_panel { int active; };
 static struct mock_lcd_panel st_panel;
 static esp_lcd_rgb_panel_config_t st_panel_cfg;
+static uint16_t *st_framebuffer;
+static bool st_framebuffer_unavailable;
+static unsigned st_direct_draws;
+static esp_err_t st_draw_error;
 static int st_panel_creations;
 static int st_panel_draws;
 static size_t st_largest_draw_pixel_count;
@@ -315,7 +321,8 @@ esp_err_t spi_device_polling_transmit(spi_device_handle_t h,
     }
     if(spi_four_pin) {
         assert((t->flags & SPI_TRANS_MODE_QIO) == 0u);
-        assert(t->length > 0u && t->length <= 4096u);
+        assert(t->length > 0u &&
+            t->length <= (size_t)spi_bus_last.max_transfer_sz * 8u);
         assert((t->length & 7u) == 0u);
         const size_t count = t->length / 8u;
         const uint8_t *data = (t->flags & SPI_TRANS_USE_TXDATA) ?
@@ -332,6 +339,10 @@ esp_err_t spi_device_polling_transmit(spi_device_handle_t h,
             spi_four_pin_bytes += (int)count;
             if(spi_four_pin_last_command == 0x2Cu) {
                 spi_four_pin_pixel_bytes += (int)count;
+                if(count >= sizeof(spi_four_pin_last_pixels)) {
+                    memcpy(spi_four_pin_last_pixels, data,
+                        sizeof(spi_four_pin_last_pixels));
+                }
             }
         }
         if(spi_cs_held) spi_four_pin_cs_continued++;
@@ -462,18 +473,32 @@ esp_err_t spi_device_get_trans_result(spi_device_handle_t handle,
 /// nonzero dimensions and expected pixel clock before granting a mock handle.
 esp_err_t esp_lcd_new_rgb_panel(const esp_lcd_rgb_panel_config_t *cfg,
                                   esp_lcd_panel_handle_t *out) {
-    assert(cfg->data_width == 16);
+    assert(cfg->data_width == 16 && cfg->num_fbs == 1u);
     assert(cfg->in_color_format == LCD_COLOR_FMT_RGB565);
     assert(cfg->out_color_format == LCD_COLOR_FMT_RGB565);
     assert(cfg->timings.h_res > 0 && cfg->timings.v_res > 0);
     assert(cfg->pclk_gpio_num == 30 && cfg->timings.pclk_hz == 12000000);
     assert(!st_panel.active);
     st_panel_cfg = *cfg;
+    assert(st_framebuffer == NULL);
+    st_framebuffer = calloc((size_t)cfg->timings.h_res * cfg->timings.v_res,
+        sizeof(uint16_t));
+    assert(st_framebuffer != NULL);
     st_panel.active = 1;
     st_panel_creations++;
     *out = &st_panel;
     return ESP_OK;
 }
+/// @brief Return the driver's framebuffer, or inject a mandatory-path error.
+esp_err_t esp_lcd_rgb_panel_get_frame_buffer(esp_lcd_panel_handle_t p,
+    uint32_t count, void **fb0, ...)
+{
+    assert(p == &st_panel && p->active && count == 1u && fb0 != NULL);
+    if(st_framebuffer_unavailable) return ESP_ERR_NOT_SUPPORTED;
+    *fb0 = st_framebuffer;
+    return ESP_OK;
+}
+
 /// @brief Confirm that the RGB panel is initialized only while allocated.
 esp_err_t esp_lcd_panel_init(esp_lcd_panel_handle_t p) {
     assert(p == &st_panel && p->active);
@@ -483,6 +508,8 @@ esp_err_t esp_lcd_panel_init(esp_lcd_panel_handle_t p) {
 esp_err_t esp_lcd_panel_del(esp_lcd_panel_handle_t p) {
     assert(p == &st_panel && p->active);
     p->active = 0;
+    free(st_framebuffer);
+    st_framebuffer = NULL;
     st_panel_deletes++;
     return ESP_OK;
 }
@@ -502,11 +529,25 @@ esp_err_t esp_lcd_panel_draw_bitmap(esp_lcd_panel_handle_t p, int x0,
     assert(x_end <= st_panel_cfg.timings.h_res && y_end <=
         st_panel_cfg.timings.v_res);
     assert(pixels != NULL);
-    // When enabled, verify every transferred pixel rather than just the size.
+    if(st_draw_error != ESP_OK) return st_draw_error;
+    const size_t stride = st_panel_cfg.timings.h_res;
+    if(pixels == st_framebuffer) {
+        st_direct_draws++;
+    } else {
+        for(int y = y0; y < y1; y++) {
+            memcpy(st_framebuffer + (size_t)y * stride + x0,
+                pixels + (size_t)(y-y0) * (x1-x0),
+                (size_t)(x1-x0) * sizeof(uint16_t));
+        }
+    }
+    // Verify actual framebuffer contents including its physical row stride.
     if(st_verify_fill) {
-        const uint16_t *colours = pixels;
-        for(int i = 0; i < (x1-x0)*(y1-y0); i++) assert(colours[i] ==
-            st_expected_fill);
+        for(int y = y0; y < y1; y++) {
+            for(int x = x0; x < x1; x++) {
+                assert(st_framebuffer[(size_t)y * stride + x] ==
+                    st_expected_fill);
+            }
+        }
     }
     const size_t draw_pixels = (x1 - x0) * (y1 - y0);
     if(draw_pixels > st_largest_draw_pixel_count) {
@@ -575,7 +616,11 @@ static void reset_mocks(void) {
     spi_pixel_first = 0;
     spi_memory_commands = 0;
     spi_last_inversion = -1;
+    assert(st_framebuffer == NULL);
     st_panel.active = 0;
+    st_framebuffer_unavailable = false;
+    st_direct_draws = 0u;
+    st_draw_error = ESP_OK;
     st_panel_creations = 0;
     st_panel_draws = 0;
     st_largest_draw_pixel_count = 0u;
@@ -638,9 +683,9 @@ void vSemaphoreDelete(SemaphoreHandle_t s) {
 /// for the two-thread display atomicity regression.
 void vTaskDelay(uint32_t ticks __attribute__((unused))) { sched_yield(); }
 /// @brief Accept ROM microsecond delay calls without sleeping on the host.
-void esp_rom_delay_us(uint32_t us) {
+void esp_rom_delay_us(uint32_t microseconds) { // ??? TODO REVIEW.
     if(us >= 10u && ramp_wait_count < 32u) {
-        ramp_wait_us[ramp_wait_count++] = us;
+        ramp_wait_microseconds[ramp_wait_count++] = us;
     }
 }
 /// @brief Record requested GPIO modes and reject out-of-range pin numbers.
@@ -1040,7 +1085,7 @@ static void test_guarded_cnc_motion(void)
     const uint32_t even_ramp[4] = {30u, 20u, 10u, 20u};
     assert(ramp_wait_count == 4u);
     for(size_t index = 0u; index < 4u; index++) {
-        assert(ramp_wait_us[index] == even_ramp[index]);
+        assert(ramp_wait_microseconds[index] == even_ramp[index]);
     }
     ramp_wait_count = 0u;
     assert(kct_cnc_motion_run_line_xy(&motion, 8, 0, 33u, 10u, 3u) ==
@@ -1051,7 +1096,7 @@ static void test_guarded_cnc_motion(void)
     };
     assert(ramp_wait_count == 7u);
     for(size_t index = 0u; index < 7u; index++) {
-        assert(ramp_wait_us[index] == fractional_ramp[index]);
+        assert(ramp_wait_microseconds[index] == fractional_ramp[index]);
     }
     assert(kct_cnc_motion_run_line_xy(&motion, -5, 0, 30u, 10u, 2u) ==
         ESP_ERR_INVALID_STATE);
@@ -1217,7 +1262,7 @@ static void test_qspi(void) {
         39);
     assert(spi_bus_last.sclk_io_num == 47 && spi_device_last.spics_io_num ==
         45);
-    assert(spi_bus_last.max_transfer_sz == 8192);
+    assert(spi_bus_last.max_transfer_sz == KCT_QSPI_CONFIGURED_CHUNK_BYTES);
     assert(spi_device_last.command_bits == 0 && spi_device_last.clock_speed_hz
         == 20000000);
     assert(spi_header_count > 80 && spi_cs_keep_count > 80);
@@ -1589,39 +1634,28 @@ static void test_st7701s(void) {
     assert(kct_display_controllers_initialize(&d, &c) == ESP_ERR_NOT_SUPPORTED);
 }
 
-/// @brief Confirm that wide RGB rectangles use strips with bounded source
-/// buffers.
-/// @details A panel wider than the 1 KiB RGB565 buffer must be divided into
-/// horizontal strips. The mock validates every strip's pixel contents and
-/// bounds.
-/// @details Large RGB rectangles should be emitted in bounded pieces rather
-/// than one huge buffer.
-static void test_st7701s_memory_bounded_fill(void)
+/// @brief A large RGB fill uses one direct submission and no scratch memory.
+static void test_st7701s_direct_fill(void)
 {
-    // Large fills must be split into manageable transfers
-    // without exceeding the configured temporary memory budget.
     reset_mocks();
-
     kct_display_controllers_configuration configuration = sample_st7701s();
     configuration.panel_width_pixels = 640u;
     configuration.panel_height_pixels = 16u;
-
     kct_display_controllers display = {0};
     assert(kct_display_controllers_initialize(&display, &configuration) ==
         ESP_OK);
-    assert(st_largest_draw_pixel_count <= 512u);
+    assert(st_panel_draws == 1 && st_direct_draws == 1u);
     assert(st_total_draw_pixel_count == 640u * 16u);
-
+    assert(adaptive_last_allocation == 0u);
     st_expected_fill = 0xA55Au;
     st_verify_fill = 1;
     st_total_draw_pixel_count = 0u;
-
-    assert(kct_display_controllers_fill_rectangle(
-               &display, 0u, 0u, 639u, 15u, st_expected_fill) == ESP_OK);
-    assert(st_largest_draw_pixel_count <= 512u);
+    assert(kct_display_controllers_fill_rectangle(&display, 0u, 0u,
+        639u, 15u, st_expected_fill) == ESP_OK);
+    assert(st_panel_draws == 2 && st_direct_draws == 2u);
     assert(st_total_draw_pixel_count == 640u * 16u);
+    assert(adaptive_last_allocation == 0u);
     st_verify_fill = 0;
-
     assert(kct_display_controllers_deinitialize(&display) == ESP_OK);
 }
 
@@ -1667,7 +1701,14 @@ static void test_qspi_adaptive_memory(void)
         0u, 0u, 31u, 31u, 0x2468u) == ESP_OK);
     assert(adaptive_last_allocation == 64u);
     // Retry from a larger preferred block down to the valid 64 bytes.
-    assert(dma_allocations == before + 6u);
+    size_t preferred = KCT_QSPI_CONFIGURED_CHUNK_BYTES < 2048u ?
+        KCT_QSPI_CONFIGURED_CHUNK_BYTES : 2048u;
+    size_t attempts = 1u;
+    while(preferred > 64u) {
+        preferred /= 2u;
+        attempts++;
+    }
+    assert(dma_allocations == before + attempts);
     assert(dma_frees == freed + 1u);
 
     // Do not fall back to four-byte chunks for a large screen transfer.
@@ -1682,7 +1723,7 @@ static void test_qspi_adaptive_memory(void)
     assert(adaptive_last_allocation == 4u);
     adaptive_fail_above = SIZE_MAX;
 
-    // An 8 KiB DMA block transfers the whole strip in one transaction.
+    // The configured DMA block size controls the transaction count.
     // Verify that it holds chip select for the complete pixel stream.
     adaptive_dma_free = 65536u;
     adaptive_dma_largest = 8192u;
@@ -1691,19 +1732,23 @@ static void test_qspi_adaptive_memory(void)
     const int before_frames = spi_pixel_frames;
     assert(kct_display_controllers_qspi_write_rgb565(&display,
         large_pixels, 4096u) == ESP_OK);
-    assert(adaptive_last_allocation == 8192u);
-    assert(spi_pixel_segments == before_segments + 1);
+    const size_t capacity = KCT_QSPI_CONFIGURED_CHUNK_BYTES < 8192u ?
+        KCT_QSPI_CONFIGURED_CHUNK_BYTES : 8192u;
+    assert(adaptive_last_allocation == capacity);
+    assert(spi_pixel_segments == before_segments +
+        (int)((8192u + capacity - 1u) / capacity));
     assert(spi_pixel_frames == before_frames + 1);
     assert(!spi_acquired);
 
-    // Memory pressure still falls back to 4 KiB instead of failing.
-    adaptive_fail_above = 4096u;
+    // Memory pressure still falls back to half capacity instead of failing.
+    adaptive_fail_above = capacity / 2u;
     const int fallback_segments = spi_pixel_segments;
     const int fallback_frames = spi_pixel_frames;
     assert(kct_display_controllers_qspi_write_rgb565(&display,
         large_pixels, 4096u) == ESP_OK);
-    assert(adaptive_last_allocation == 4096u);
-    assert(spi_pixel_segments == fallback_segments + 2);
+    assert(adaptive_last_allocation == capacity / 2u);
+    assert(spi_pixel_segments == fallback_segments +
+        (int)((8192u + capacity / 2u - 1u) / (capacity / 2u)));
     assert(spi_pixel_frames == fallback_frames + 1);
     assert(!spi_acquired);
     adaptive_fail_above = SIZE_MAX;
@@ -1742,49 +1787,81 @@ static void test_qspi_adaptive_memory(void)
     assert(kct_display_controllers_deinitialize(&display) == ESP_OK);
 }
 
-/// @brief Check adaptive RGB tiles, allocator retries and safe failures.
-/// @details Bound the RGB drawing workload to available memory and detect
-/// oversized allocations.
-static void test_rgb_adaptive_memory(void)
+/// @brief Direct RGB is allocation-free and its lease excludes other writers.
+static void test_rgb_direct_memory(void)
 {
-    // Reduced heap pools must bound RGB staging allocations
-    // while still allowing valid rectangular draws.
     reset_mocks();
     kct_display_controllers_configuration configuration = sample_st7701s();
     kct_display_controllers display = {0};
+    // There is no staged fallback if driver framebuffer acquisition fails.
+    st_framebuffer_unavailable = true;
+    assert(kct_display_controllers_initialize(&display, &configuration) ==
+        ESP_ERR_NOT_SUPPORTED);
+    assert(st_panel_creations == 1 && st_panel_deletes == 1);
+    assert(st_panel_draws == 0 && st_framebuffer == NULL);
+    assert(adaptive_last_allocation == 0u);
+    st_framebuffer_unavailable = false;
     assert(kct_display_controllers_initialize(&display, &configuration) ==
         ESP_OK);
-    adaptive_general_free = 2180u;
-    adaptive_general_largest = 64u;
+    adaptive_general_free = 0u;
+    adaptive_general_largest = 0u;
+    adaptive_fail_above = 0u;
     st_expected_fill = 0x09F1u;
     st_verify_fill = 1;
-    st_total_draw_pixel_count = 0u;
-    st_largest_draw_pixel_count = 0u;
     assert(kct_display_controllers_fill_rectangle(&display,
-        0u, 0u, 19u, 9u, st_expected_fill) == ESP_OK);
-    assert(st_total_draw_pixel_count == 200u);
-    assert(st_largest_draw_pixel_count <= 32u);
-    assert(adaptive_last_allocation == 64u);
-
-    adaptive_general_free = 16000u;
-    adaptive_general_largest = 16000u;
-    adaptive_fail_above = 32u;
-    st_total_draw_pixel_count = 0u;
-    assert(kct_display_controllers_fill_rectangle(&display,
-        0u, 0u, 19u, 9u, st_expected_fill) == ESP_OK);
-    assert(adaptive_last_allocation <= 32u);
-    assert(adaptive_last_allocation >= 2u);
-    assert(st_total_draw_pixel_count == 200u);
+        2u, 3u, 21u, 12u, st_expected_fill) == ESP_OK);
+    assert(st_framebuffer[3u * 64u + 1u] == 0u);
+    assert(st_framebuffer[3u * 64u + 22u] == 0u);
+    assert(adaptive_last_allocation == 0u);
     st_verify_fill = 0;
-
-    adaptive_general_free = 2049u;
-    const int draws = st_panel_draws;
-    assert(kct_display_controllers_fill_rectangle(&display,
-        0u, 0u, 19u, 9u, 0u) == ESP_ERR_NO_MEM);
-    assert(st_panel_draws == draws);
-    adaptive_general_free = 16000u;
-    adaptive_fail_above = SIZE_MAX;
+    uint16_t *pixels = NULL;
+    size_t bytes = 0u;
+    assert(kct_display_controllers_rgb_acquire_framebuffer(&display,
+        &pixels, &bytes) == ESP_OK);
+    assert(pixels == st_framebuffer && bytes == 64u * 48u * 2u);
+    uint16_t *other = pixels;
+    size_t other_bytes = bytes;
+    assert(kct_display_controllers_rgb_acquire_framebuffer(&display,
+        &other, &other_bytes) == ESP_ERR_INVALID_STATE);
+    assert(other == NULL && other_bytes == 0u);
+    assert(kct_display_controllers_write_pixel(&display, 1u, 1u, 0u) ==
+        ESP_ERR_INVALID_STATE);
+    assert(kct_display_controllers_fill_rectangle(&display, 0u, 0u,
+        1u, 1u, 0u) == ESP_ERR_INVALID_STATE);
+    assert(kct_display_controllers_draw_rgb565(&display, 0u, 0u,
+        0u, 0u, pixels, 1u) == ESP_ERR_INVALID_STATE);
+    assert(kct_display_controllers_set_rotation(&display,
+        KCT_DISPLAY_CONTROLLERS_ROTATION_ZERO) == ESP_ERR_INVALID_STATE);
+    assert(kct_display_controllers_deinitialize(&display) ==
+        ESP_ERR_INVALID_STATE);
+    assert(display.initialized && st_framebuffer != NULL);
+    pixels[64u + 5u] = 0xF800u;
+    const unsigned direct_before = st_direct_draws;
+    assert(kct_display_controllers_rgb_flush_framebuffer(&display,
+        pixels, 5u, 1u, 5u, 1u) == ESP_OK);
+    assert(st_direct_draws == direct_before + 1u);
+    assert(st_framebuffer[64u + 5u] == 0xF800u);
+    assert(kct_display_controllers_rgb_flush_framebuffer(&display,
+        pixels + 1u, 5u, 1u, 5u, 1u) == ESP_ERR_INVALID_ARG);
+    assert(kct_display_controllers_rgb_flush_framebuffer(&display,
+        pixels, 5u, 1u, 64u, 1u) == ESP_ERR_INVALID_ARG);
+    st_draw_error = ESP_FAIL;
+    assert(kct_display_controllers_rgb_flush_framebuffer(&display,
+        pixels, 5u, 1u, 5u, 1u) == ESP_FAIL);
+    st_draw_error = ESP_OK;
+    assert(kct_display_controllers_rgb_release_framebuffer(&display,
+        pixels + 1u) == ESP_ERR_INVALID_ARG);
+    assert(kct_display_controllers_rgb_release_framebuffer(&display,
+        pixels) == ESP_OK);
+    assert(kct_display_controllers_rgb_flush_framebuffer(&display,
+        pixels, 5u, 1u, 5u, 1u) == ESP_ERR_INVALID_STATE);
+    const uint16_t bitmap[] = {1u, 2u, 3u, 4u};
+    assert(kct_display_controllers_draw_rgb565(&display, 10u, 10u,
+        11u, 11u, bitmap, 4u) == ESP_OK);
+    assert(pixels[10u*64u+10u] == 1u && pixels[10u*64u+11u] == 2u);
+    assert(pixels[11u*64u+10u] == 3u && pixels[11u*64u+11u] == 4u);
     assert(kct_display_controllers_deinitialize(&display) == ESP_OK);
+    assert(st_framebuffer == NULL && display.rgb_framebuffer == NULL);
 }
 
 /// @brief Validate ST7796S four-wire software SPI drawing and panel rotations.
@@ -1964,10 +2041,15 @@ static void test_four_pin_spi(void)
     assert(kct_display_controllers_fill_rectangle(&display,
         0u, 0u, 31u, 23u, 0xA55Au) == ESP_OK);
     assert(spi_four_pin_pixel_bytes == before + 32 * 24 * 2);
+    const size_t reuse_allocations = dma_allocations;
     const uint16_t serial_image[4] = {0xF800u, 0x07E0u, 0x001Fu, 0xFFFFu};
     assert(kct_display_controllers_draw_rgb565(&display, 0u, 0u, 1u, 1u,
         serial_image, 4u) == ESP_OK);
     assert(spi_four_pin_pixel_bytes == before + 32 * 24 * 2 + 8);
+    assert(dma_allocations == reuse_allocations);
+    const uint8_t expected_wire[8] = {0xF8, 0, 0x07, 0xE0,
+        0, 0x1F, 0xFF, 0xFF};
+    assert(memcmp(spi_four_pin_last_pixels, expected_wire, 8u) == 0);
     assert(kct_display_controllers_deinitialize(&display) == ESP_OK);
     assert(!spi_bus_owned && !spi_device_owned);
 
@@ -2020,7 +2102,7 @@ int main(void) {
     test_display_configuration_preflight();
     test_qspi();
     test_qspi_adaptive_memory();
-    test_rgb_adaptive_memory();
+    test_rgb_direct_memory();
     reset_mocks();
     kct_display_controllers_configuration alternate = sample_qspi();
     alternate.qspi_host = 2u;
@@ -2031,7 +2113,7 @@ int main(void) {
     assert(kct_display_controllers_deinitialize(&alternate_display) == ESP_OK);
 
     test_st7701s();
-    test_st7701s_memory_bounded_fill();
+    test_st7701s_direct_fill();
     test_st7796s();
     test_four_pin_spi();
     test_st7262();

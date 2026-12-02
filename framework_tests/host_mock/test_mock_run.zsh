@@ -39,6 +39,8 @@ compiler="${CC:-clang}"
 # Check file headers, end markers and line widths before host testing.
 python3 "$root_dir/framework_tests/check_file_style.py"
 python3 "$root_dir/framework_tests/check_line_width.py"
+python3 "$root_dir/framework_tests/check_api_naming.py"
+python3 "$root_dir/framework_tests/check_preprocessor_policy.py"
 
 # Keep the framework's C sources and public headers on the // comment style.
 # Include all examples and host mocks, not just files compiled by this test run.
@@ -62,7 +64,10 @@ trap 'rm -rf -- "$build_dir"' EXIT HUP INT TERM
 
 # Compiler diagnostics are errors so mock drift cannot be ignored.
 # Shared strict GNU17 warning profile; all test applications compile host-side.
-compiler_flags=(-std=gnu17 -O1 -g -Wall -Wextra -Werror -Wpedantic)
+cmake -DKCT_RESOURCE_OUTPUT="${build_dir}/generated" \
+    -P "$root_dir/framework_tests/host_mock/generate_resource_configuration.cmake"
+compiler_flags=(-std=gnu17 -O1 -g -Wall -Wextra -Werror -Wpedantic
+    -I"${build_dir}/generated")
 
 # Sanitise the portable code without claiming target-driver coverage.
 if [[ "${KCT_TEST_SANITIZE:-0}" == "1" ]]; then
@@ -73,9 +78,26 @@ mock_include="$root_dir/framework_tests/host_mock/include"
 printf "%b[1/15] Version metadata (%s)%b\n" "${yellow_text}" "$compiler" "${end_colour_text}"
 "$compiler" "${compiler_flags[@]}" \
     -I"$root_dir" \
+    -I"$root_dir/components/kct_esp_microcontrollers/include" \
     "$root_dir/framework_tests/host_mock/test_version.c" \
     -o "$build_dir/version_test"
 "$build_dir/version_test"
+
+# Both profiling implementations use the same public function contract.
+for profiling in enabled disabled; do
+    profiling_source=kct_esp_microcontrollers_performance_counter.c
+    profiling_expected=1
+    if [[ "$profiling" == "disabled" ]]; then
+        profiling_source=kct_esp_microcontrollers_performance_counter_disabled.c
+        profiling_expected=0
+    fi
+    "$compiler" "${compiler_flags[@]}" -I"$mock_include" \
+        -I"$root_dir/components/kct_esp_microcontrollers/include" \
+        "$root_dir/framework_tests/host_mock/test_performance_counter.c" \
+        "$root_dir/components/kct_esp_microcontrollers/src/$profiling_source" \
+        -o "$build_dir/performance_counter_test"
+    "$build_dir/performance_counter_test" "$profiling_expected"
+done
 
 # A syntax-only compile catches missing public types and include ordering.
 # Include the public display header first to catch FreeRTOS include-order errors.
@@ -881,8 +903,29 @@ printf "%b[14/15] LVGL 9 graphics and touch integration%b\n" \
     -I"$root_dir/components/kct_lvgl_system/include" \
     "$root_dir/framework_tests/host_mock/test_lvgl.c" \
     "$root_dir/components/kct_lvgl_system/src/kct_lvgl_system.c" \
+    "$root_dir/components/kct_lvgl_system/src/kct_lvgl_system_flush_sync.c" \
     -o "$build_dir/lvgl_test"
 "$build_dir/lvgl_test"
+
+# Exercise the separately compiled worker and its ownership lifecycle.
+cmake -DKCT_RESOURCE_OUTPUT="${build_dir}/generated_async" \
+    -DKCT_LVGL_ASYNC_FLUSH=ON \
+    -P "$root_dir/framework_tests/host_mock/generate_resource_configuration.cmake"
+"$compiler" -I"$build_dir/generated_async" "${compiler_flags[@]}" -pthread \
+    -I"$root_dir/framework_tests/host_mock/lvgl/include" \
+    -I"$mock_include" \
+    -I"$root_dir/components/kct_device_configuration/include" \
+    -I"$root_dir/components/kct_esp_microcontrollers/include" \
+    -I"$root_dir/components/kct_display_controllers/include" \
+    -I"$root_dir/components/kct_touch_controllers/include" \
+    -I"$root_dir/components/kct_touch_display_controller/include" \
+    -I"$root_dir/components/kct_lvgl_system/include" \
+    "$root_dir/framework_tests/host_mock/test_lvgl.c" \
+    "$root_dir/components/kct_lvgl_system/src/kct_lvgl_system.c" \
+    "$root_dir/components/kct_lvgl_system/src/kct_lvgl_system_flush_async.c" \
+    "$root_dir/framework_tests/host_mock/audio_pcm_rtos_mock.c" \
+    -o "$build_dir/lvgl_async_test"
+"$build_dir/lvgl_async_test"
 
 # Check the real STOP application against the same LVGL 9 API mock.
 "$compiler" "${compiler_flags[@]}" -fsyntax-only \

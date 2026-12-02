@@ -16,6 +16,8 @@
 /// One address-window write is a continuous stream: CS remains asserted
 /// between DMA chunks, without repeated 0x3C headers.
 
+#include "kct_resource_configuration.h"
+
 #include <string.h>
 
 #include "freertos/FreeRTOS.h"
@@ -23,14 +25,21 @@
 
 #include "driver/spi_master.h"
 #include "esp_heap_caps.h"
+#include "esp_memory_utils.h"
 
 #include "kct_display_controllers_qspi.h"
 #include "kct_esp_microcontrollers.h"
 
+_Static_assert(KCT_QSPI_BUFFER_COUNT == 1u || KCT_QSPI_BUFFER_COUNT == 2u,
+    "QSPI needs one or two persistent buffers");
+
+_Static_assert(KCT_QSPI_CONFIGURED_CHUNK_BYTES >= 64u &&
+    KCT_QSPI_CONFIGURED_CHUNK_BYTES % 4u == 0u, "Invalid QSPI chunk size");
+
 enum {
     // Larger DMA blocks reduce setup time for repeated LVGL pixel writes.
     // If an 8 KiB block is unavailable, the existing fallback tries less.
-    KCT_QSPI_CHUNK_BYTES = 8192,
+    KCT_QSPI_CHUNK_BYTES = KCT_QSPI_CONFIGURED_CHUNK_BYTES,
     // Register writes and caller-owned scratch memory keep their old limits.
     KCT_QSPI_REGISTER_MAXIMUM_BYTES = 512,
     KCT_QSPI_BORROWED_SCRATCH_BYTES = 512,
@@ -132,7 +141,7 @@ esp_err_t kct_display_controllers_qspi_prepare_fast_buffers(
     if(capacity > KCT_QSPI_CHUNK_BYTES) capacity = KCT_QSPI_CHUNK_BYTES;
     while(capacity >= 256u) {
         capacity -= capacity % KCT_QSPI_MINIMUM_CHUNK_BYTES;
-        if(free_bytes < capacity * 2u +
+        if(free_bytes < capacity * KCT_QSPI_BUFFER_COUNT +
             KCT_QSPI_INTERNAL_RESERVE_BYTES) {
             capacity /= 2u;
             continue;
@@ -140,9 +149,12 @@ esp_err_t kct_display_controllers_qspi_prepare_fast_buffers(
         display->qspi_dma_buffers[0] = heap_caps_malloc(capacity,
             capabilities);
         if(display->qspi_dma_buffers[0] != NULL) {
-            display->qspi_dma_buffers[1] = heap_caps_malloc(capacity,
-                capabilities);
-            if(display->qspi_dma_buffers[1] != NULL) {
+            if(KCT_QSPI_BUFFER_COUNT == 2u) {
+                display->qspi_dma_buffers[1] = heap_caps_malloc(capacity,
+                    capabilities);
+            }
+            if(KCT_QSPI_BUFFER_COUNT == 1u ||
+                display->qspi_dma_buffers[1] != NULL) {
                 display->qspi_dma_capacity_bytes = capacity;
                 display->qspi_fast_transfers_enabled = true;
                 return ESP_OK;
@@ -330,13 +342,13 @@ static esp_err_t kct_display_controllers_qspi_queue_pixels(
                 host_pixels + offset / 2u, chunk / 2u);
         } else if(!fill) {
             memcpy(destination, bytes + offset, chunk);
-        } else {
+        } else if(offset == capacity) {
             destination[0] = (uint8_t)(pixel_colour >> 8u);
             destination[1] = (uint8_t)pixel_colour;
             // Copy the previously filled portion, doubling the filled
             // span each time rather than recalculating every pixel.
-            for(size_t filled = 2u; filled < chunk;) {
-                size_t copy = chunk - filled;
+            for(size_t filled = 2u; filled < capacity;) {
+                size_t copy = capacity - filled;
                 if(copy > filled) copy = filled;
                 memcpy(destination + filled, destination, copy);
                 filled += copy;
@@ -413,15 +425,20 @@ static esp_err_t kct_display_controllers_qspi_stream_pixels(
     // A borrowed DMA buffer keeps the original 512-byte synchronous path.
     // Otherwise, QSPI automatically reuses two DMA buffers. A board with
     // insufficient memory uses bounded temporary allocations as before.
-    const bool fast_mode = display->qspi_fast_transfers_enabled &&
+    const bool direct = KCT_DISPLAY_DIRECT_DMA && !fill &&
+        host_pixels == NULL && (length & 3u) == 0u &&
+        ((uintptr_t)bytes & 3u) == 0u && esp_ptr_dma_capable(bytes) &&
+        esp_ptr_dma_capable(bytes + length - 1u);
+    const bool fast_mode = !direct && display->qspi_fast_transfers_enabled &&
         display->qspi_scratch_buffer == NULL;
-    const bool temporary_buffer = display->qspi_scratch_buffer == NULL &&
-        !fast_mode;
+    const bool temporary_buffer = !direct &&
+        display->qspi_scratch_buffer == NULL && !fast_mode;
     uint8_t *buffer = fast_mode ? display->qspi_dma_buffers[0] :
         display->qspi_scratch_buffer;
     size_t buffer_bytes = fast_mode ? display->qspi_dma_capacity_bytes :
         KCT_QSPI_BORROWED_SCRATCH_BYTES;
 
+    if(direct) buffer_bytes = KCT_QSPI_CHUNK_BYTES;
     if(temporary_buffer) {
         // Small updates use small buffers. Larger areas prefer 8 KiB,
         // avoiding hundreds of unnecessary SPI transactions.
@@ -497,7 +514,8 @@ static esp_err_t kct_display_controllers_qspi_stream_pixels(
     memcpy(header.tx_data, prefix, sizeof(prefix));
 
     operation_result = spi_device_polling_transmit(device, &header);
-    if(operation_result == ESP_OK && fast_mode && length > buffer_bytes) {
+    if(operation_result == ESP_OK && fast_mode && length > buffer_bytes &&
+        display->qspi_dma_buffers[1] != NULL) {
         // The header has finished before any interrupt-driven transactions
         // enter the queue. Do not mix polling and pending queue operations.
         operation_result = kct_display_controllers_qspi_queue_pixels(display,
@@ -517,7 +535,7 @@ static esp_err_t kct_display_controllers_qspi_stream_pixels(
             // the most significant colour byte first on the QSPI bus.
             kct_qspi_convert_rgb565(buffer,
                 host_pixels + offset / 2u, chunk / 2u);
-        } else if(!fill) {
+        } else if(!fill && !direct) {
             memcpy(buffer, bytes + offset, chunk);
         }
 
@@ -525,7 +543,7 @@ static esp_err_t kct_display_controllers_qspi_stream_pixels(
         data.flags = SPI_TRANS_MODE_QIO |
             (offset + chunk < length ? SPI_TRANS_CS_KEEP_ACTIVE : 0u);
         data.length = chunk * 8u;
-        data.tx_buffer = buffer;
+        data.tx_buffer = direct ? bytes + offset : buffer;
         operation_result = spi_device_polling_transmit(device, &data);
         offset += chunk;
     }
@@ -550,12 +568,13 @@ esp_err_t kct_display_controllers_qspi_fill_pixels(
         kct_display_controllers *display,
     uint16_t pixel_colour, uint32_t pixels)
 {
-#if SIZE_MAX <= UINT32_MAX // Protect 32-bit size arithmetic.
-    if(pixels > SIZE_MAX / 2u) return ESP_ERR_INVALID_ARG;
-#endif
+    size_t bytes;
+    if(__builtin_mul_overflow((size_t)pixels, (size_t)2u, &bytes)) {
+        return ESP_ERR_INVALID_ARG;
+    }
 
     return kct_display_controllers_qspi_stream_pixels(display, NULL,
-        pixels * 2u, true,
+        bytes, true,
         pixel_colour, NULL);
 }
 

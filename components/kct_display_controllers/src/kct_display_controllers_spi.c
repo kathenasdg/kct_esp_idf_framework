@@ -20,16 +20,21 @@
 #include "driver/gpio.h"
 #include "driver/spi_master.h"
 #include "esp_heap_caps.h"
+#include "esp_memory_utils.h"
 
+#include "kct_resource_configuration.h"
 #include "kct_display_controllers_spi.h"
 #include "kct_esp_microcontrollers.h"
 
+
+_Static_assert(KCT_SPI_CHUNK_BYTES >= 64u &&
+    KCT_SPI_CHUNK_BYTES % 4u == 0u, "Invalid SPI chunk size");
+
 enum {
-    KCT_SPI_CHUNK_BYTES = 512,
     KCT_SPI_MINIMUM_BYTES = 4,
     KCT_SPI_LARGE_MINIMUM_BYTES = 64,
     KCT_SPI_MEMORY_RESERVE_BYTES = 2048,
-    KCT_SPI_YIELD_EVERY_CHUNKS = 32
+    KCT_SPI_YIELD_EVERY_BYTES = 16384
 };
 
 /// @brief Choose the hardware host requested by the display configuration.
@@ -112,7 +117,8 @@ static esp_err_t kct_display_controllers_spi_close_bus(
 
 /// @brief Allocate only one bounded DMA buffer before beginning a transfer.
 /// @note Short payloads use the SPI driver's inline byte storage instead.
-static esp_err_t kct_display_controllers_spi_prepare_buffer(size_t length,
+static esp_err_t kct_display_controllers_spi_prepare_buffer(
+    kct_display_controllers *display, size_t length,
         uint8_t **buffer,
     size_t *capacity)
 {
@@ -122,9 +128,14 @@ static esp_err_t kct_display_controllers_spi_prepare_buffer(size_t length,
         return ESP_OK;
     }
 
+    if(KCT_SPI_REUSE_BUFFER && display->qspi_dma_buffers[0] != NULL) {
+        *buffer = display->qspi_dma_buffers[0];
+        *capacity = display->qspi_dma_capacity_bytes;
+        return ESP_OK;
+    }
     const uint32_t capabilities = MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA;
-    const size_t preferred = length < KCT_SPI_CHUNK_BYTES ?
-        length : KCT_SPI_CHUNK_BYTES;
+    const size_t preferred = KCT_SPI_REUSE_BUFFER ? KCT_SPI_CHUNK_BYTES :
+        (length < KCT_SPI_CHUNK_BYTES ? length : KCT_SPI_CHUNK_BYTES);
     const size_t minimum = length > KCT_SPI_CHUNK_BYTES ?
         KCT_SPI_LARGE_MINIMUM_BYTES : KCT_SPI_MINIMUM_BYTES;
     const kct_esp_microcontrollers_adaptive_buffer_request request = {
@@ -145,6 +156,10 @@ static esp_err_t kct_display_controllers_spi_prepare_buffer(size_t length,
     while(*capacity >= minimum) {
         *buffer = heap_caps_malloc(*capacity, capabilities);
         if(*buffer != NULL) {
+            if(KCT_SPI_REUSE_BUFFER && *capacity >= 64u) {
+                display->qspi_dma_buffers[0] = *buffer;
+                display->qspi_dma_capacity_bytes = *capacity;
+            }
             return ESP_OK;
         }
         *capacity /= 2u;
@@ -159,10 +174,16 @@ static esp_err_t kct_display_controllers_spi_prepare_buffer(size_t length,
 static esp_err_t kct_display_controllers_spi_send_locked(
         kct_display_controllers *display,
     const uint8_t *bytes, size_t length, bool fill, uint16_t colour,
-    uint8_t *buffer, size_t capacity)
+    uint8_t *buffer, size_t capacity, const uint16_t *pixels, bool direct)
 {
     size_t offset = 0u;
-    size_t chunks = 0u;
+    size_t bytes_since_yield = 0u;
+    if(fill && buffer != NULL) {
+        for(size_t i = 0u; i < capacity; i += 2u) {
+            buffer[i] = (uint8_t)(colour >> 8u);
+            buffer[i + 1u] = (uint8_t)colour;
+        }
+    }
     while(offset < length) {
         size_t chunk = length - offset;
         if(chunk > 4u && chunk > capacity) {
@@ -179,15 +200,29 @@ static esp_err_t kct_display_controllers_spi_send_locked(
             for(size_t i = 0u; i < chunk; i++) {
                 transaction.tx_data[i] = fill ?
                     ((offset + i) & 1u ? (uint8_t)colour :
-                    (uint8_t)(colour >> 8u)) : bytes[offset + i];
+                    (uint8_t)(colour >> 8u)) : pixels != NULL ?
+                    (uint8_t)(pixels[(offset + i) / 2u] >>
+                        (((offset + i) & 1u) ? 0u : 8u)) :
+                    bytes[offset + i];
             }
+        } else if(direct) {
+            transaction.tx_buffer = bytes + offset;
         } else {
-            if(fill) {
-                for(size_t i = 0u; i < chunk; i++) {
-                    buffer[i] = ((offset + i) & 1u) ?
-                        (uint8_t)colour : (uint8_t)(colour >> 8u);
+            if(pixels != NULL) {
+                size_t i = 0u;
+                for(; i + 4u <= chunk; i += 4u) {
+                    const size_t pos = (offset + i) / 2u;
+                    const uint32_t packed = ((uint32_t)pixels[pos] << 16u) |
+                        pixels[pos + 1u];
+                    const uint32_t wire = __builtin_bswap32(packed);
+                    memcpy(buffer + i, &wire, sizeof(wire));
                 }
-            } else {
+                if(i < chunk) {
+                    const uint16_t tail = pixels[(offset + i) / 2u];
+                    buffer[i] = (uint8_t)(tail >> 8u);
+                    buffer[i + 1u] = (uint8_t)tail;
+                }
+            } else if(!fill) {
                 memcpy(buffer, bytes + offset, chunk);
             }
             transaction.tx_buffer = buffer;
@@ -198,8 +233,9 @@ static esp_err_t kct_display_controllers_spi_send_locked(
             return result;
         }
         offset += chunk;
-        chunks++;
-        if(chunks % KCT_SPI_YIELD_EVERY_CHUNKS == 0u) {
+        bytes_since_yield += chunk;
+        if(offset < length && bytes_since_yield >= KCT_SPI_YIELD_EVERY_BYTES) {
+            bytes_since_yield = 0u;
             vTaskDelay(1u);
         }
     }
@@ -219,8 +255,8 @@ esp_err_t kct_display_controllers_spi_write_command(
 
     uint8_t *buffer = NULL;
     size_t capacity = 0u;
-    esp_err_t result = kct_display_controllers_spi_prepare_buffer(length,
-        &buffer, &capacity);
+    esp_err_t result = kct_display_controllers_spi_prepare_buffer(display,
+        length, &buffer, &capacity);
     if(result != ESP_OK) {
         return result;
     }
@@ -245,14 +281,14 @@ esp_err_t kct_display_controllers_spi_write_command(
             if(result == ESP_OK) {
                 result = kct_display_controllers_spi_send_locked(display, data,
                     length, false, 0u,
-                    buffer, capacity);
+                    buffer, capacity, NULL, false);
             }
         }
 
         spi_device_release_bus(display->qspi_device);
     }
 
-    if(buffer != NULL) {
+    if(buffer != NULL && buffer != display->qspi_dma_buffers[0]) {
         heap_caps_free(buffer);
     }
 
@@ -261,10 +297,11 @@ esp_err_t kct_display_controllers_spi_write_command(
 
 /// @brief Write raw data or pixels after a previous display command.
 static esp_err_t kct_spi_data_or_fill(kct_display_controllers *display,
-    const uint8_t *data, size_t length, bool fill, uint16_t colour)
+    const uint8_t *data, size_t length, bool fill, uint16_t colour,
+    const uint16_t *pixels)
 {
     if(display == NULL || display->qspi_device == NULL ||
-        (!fill && length > 0u && data == NULL)) {
+        (!fill && length > 0u && data == NULL && pixels == NULL)) {
         return ESP_ERR_INVALID_ARG;
     }
 
@@ -272,10 +309,14 @@ static esp_err_t kct_spi_data_or_fill(kct_display_controllers *display,
         return ESP_OK;
     }
 
+    const bool direct = KCT_DISPLAY_DIRECT_DMA && !fill && pixels == NULL &&
+        length > 4u && (length & 3u) == 0u && ((uintptr_t)data & 3u) == 0u &&
+        esp_ptr_dma_capable(data) && esp_ptr_dma_capable(data + length - 1u);
     uint8_t *buffer = NULL;
-    size_t capacity = 0u;
-    esp_err_t result = kct_display_controllers_spi_prepare_buffer(length,
-        &buffer, &capacity);
+    size_t capacity = KCT_SPI_CHUNK_BYTES;
+    esp_err_t result = direct ? ESP_OK :
+        kct_display_controllers_spi_prepare_buffer(display,
+            length, &buffer, &capacity);
     if(result != ESP_OK) {
         return result;
     }
@@ -287,12 +328,12 @@ static esp_err_t kct_spi_data_or_fill(kct_display_controllers *display,
         if(result == ESP_OK) {
             result = kct_display_controllers_spi_send_locked(display, data,
                 length, fill, colour,
-                buffer, capacity);
+                buffer, capacity, pixels, direct);
         }
         spi_device_release_bus(display->qspi_device);
     }
 
-    if(buffer != NULL) {
+    if(buffer != NULL && buffer != display->qspi_dma_buffers[0]) {
         heap_caps_free(buffer);
     }
 
@@ -302,7 +343,7 @@ static esp_err_t kct_spi_data_or_fill(kct_display_controllers *display,
 esp_err_t kct_display_controllers_spi_write_data(
     kct_display_controllers *display, const uint8_t *data, size_t length)
 {
-    return kct_spi_data_or_fill(display, data, length, false, 0u);
+    return kct_spi_data_or_fill(display, data, length, false, 0u, NULL);
 }
 
 esp_err_t kct_display_controllers_spi_fill_pixels(
@@ -312,7 +353,16 @@ esp_err_t kct_display_controllers_spi_fill_pixels(
         return ESP_ERR_INVALID_ARG;
     }
     return kct_spi_data_or_fill(display, NULL, (size_t)pixels * 2u,
-        true, colour);
+        true, colour, NULL);
+}
+
+esp_err_t kct_display_controllers_spi_write_rgb565(
+    kct_display_controllers *display, const uint16_t *pixels, size_t count)
+{
+    if(pixels == NULL || count > SIZE_MAX / 2u) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    return kct_spi_data_or_fill(display, NULL, count * 2u, false, 0u, pixels);
 }
 
 /// @brief Acquire this transport's GPIO lines and optional bus resources.
@@ -382,6 +432,12 @@ esp_err_t kct_display_controllers_spi_deinitialize(
         kct_display_controllers_spi_close_bus(display);
     if(operation_result != ESP_OK) {
         return operation_result;
+    }
+
+    if(display->qspi_dma_buffers[0] != NULL) {
+        heap_caps_free(display->qspi_dma_buffers[0]);
+        display->qspi_dma_buffers[0] = NULL;
+        display->qspi_dma_capacity_bytes = 0u;
     }
 
     const gpio_num_t owned_gpio_numbers[] = {

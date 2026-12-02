@@ -50,6 +50,7 @@ static void record(char kind,int pin,int value) {
     events[count].kind=kind; events[count].pin=pin; events[count].value=value;
         ++count;
 }
+
 /// @brief Record GPIO direction configuration during controller reset.
 /// @details The pin mask is retained to verify reset/interrupt wiring order.
 /// @details Capture pull mode and direction to validate the GT911 reset-pin
@@ -59,6 +60,7 @@ esp_err_t gpio_config(const gpio_config_t *config) {
     record('c', config->pin_bit_mask, config->mode);
     return ESP_OK;
 }
+
 /// @brief Record GPIO transitions and optionally inject one set-level failure.
 /// @details The GT911 reset driver must restore a safe reset pin after failure.
 /// @details Record actual requested output level, including interrupt pin
@@ -69,13 +71,19 @@ esp_err_t gpio_set_level(gpio_num_t pin, unsigned level) {
     if(gpio_set_call == fail_on_gpio_set_call) return ESP_FAIL;
     return ESP_OK;
 }
+
 /// @brief Record requested task-delay ticks rather than actually sleeping.
 /// @details Capture tick delays rather than sleeping; ordering matters more
 /// than wall-clock duration.
-void vTaskDelay(uint32_t ticks) { record('t', 0, ticks); }
+void vTaskDelay(uint32_t ticks) {
+    record('t', 0, ticks);
+}
+
 /// @brief Record requested microsecond reset setup delays.
 /// @details Capture microsecond delays used by short reset pulses.
-void esp_rom_delay_us(uint32_t us) { record('u', 0, us); }
+void esp_rom_delay_us(uint32_t microseconds) {
+    record('u', 0, microseconds);
+}
 
 /// @brief Validate the exact GT911 address-select GPIO and delay sequence.
 /// @details Both possible GT911 addresses are tested because the interrupt

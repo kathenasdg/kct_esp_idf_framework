@@ -13,7 +13,6 @@
 
 #include "kct_display_controllers_rgb.h"
 #include "kct_display_controllers_st7701s.h"
-
 #include "kct_display_controllers_st7262.h"
 
 /// @brief Validate RGB timing, wiring, reserved pins and pin sharing.
@@ -56,7 +55,7 @@ esp_err_t kct_display_controllers_rgb_write_pixel(
     return ESP_ERR_NOT_SUPPORTED;
 }
 
-/// @brief Fill a rectangle through bounded temporary framebuffer tiles.
+/// @brief Reject direct RGB framebuffer fills when the backend is unavailable.
 esp_err_t kct_display_controllers_rgb_fill_rectangle(
     kct_display_controllers *display __attribute__((unused)),
         uint16_t start_x __attribute__((unused)),

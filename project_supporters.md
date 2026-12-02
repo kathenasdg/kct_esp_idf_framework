@@ -29,4 +29,13 @@ Please consider donating to the developer via the image link below.
 
 [![Buy Me A Coffee](buy_me_a_coffee.png)](https://buymeacoffee.com/kathenasorg)
 
+## Affiliate
+
+Quality hardware for your project, please consider using WAVESHARE, I do.
+
+[![WAVESHARE](waveshare.png)](https://www.waveshare.com/)
+
+Using the links earns the project a small percentage of each device sold by
+WAVESHARE that will be used to further development.
+
 <!-- End of file. -->

@@ -144,8 +144,9 @@ static void motion_worker(void *parameter)
     // leaking from the preceding run into the next one.
     kct_motion_visual_sampler sampler = {0};
     const int32_t initial_millidegrees[2] = {0, 0};
-    esp_err_t result = kct_motion_control_initialize(&context->motion,
-        joints, 2u, simulated_move, simulated_enable, simulated_disable);
+    esp_err_t result = kct_motion_control_initialize_with_queue_capacity(
+        &context->motion, joints, 2u, simulated_move, simulated_enable,
+        simulated_disable, KCT_MOTION_VISUAL_STAGE_COUNT);
 
     if(result == ESP_OK) {
         result = kct_motion_control_set_current_pose(&context->motion,
@@ -157,7 +158,7 @@ static void motion_worker(void *parameter)
     // All four legs are queued as exact integer step counts. The
     // step API plans relative to the preceding destination, so idle
     // joints retain their last requested position.
-    // The queue fits comfortably within KCT_MOTION_QUEUE_LENGTH.
+    // The queue is explicitly sized for all demonstration stages.
     if(result == ESP_OK) {
         result = kct_motion_control_set_step_speed(&context->motion,
             atomic_load(&context->step_speed_requested));
@@ -196,8 +197,8 @@ static void motion_worker(void *parameter)
                     break;
                 }
             }
-            uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
-            result = kct_motion_control_update(&context->motion, now_ms);
+            uint32_t now_milliseconds = (uint32_t)(esp_timer_get_time() / 1000);
+            result = kct_motion_control_update(&context->motion, now_milliseconds);
             if(result != ESP_OK) {
                 break;
             }
@@ -218,7 +219,7 @@ static void motion_worker(void *parameter)
             kct_motion_visual_phase phase =
                 (kct_motion_visual_phase)phase_index;
             kct_motion_visual_sample reading = {0};
-            if(kct_motion_visual_sample_next(&sampler, now_ms,
+            if(kct_motion_visual_sample_next(&sampler, now_milliseconds,
                 position_millidegrees[0],
                 position_millidegrees[1],
                 phase, finished, &reading)) {
@@ -783,14 +784,14 @@ void app_main(void)
         if(xQueueReceive(context->reading_queue, &reading, 0u) == pdTRUE) {
             draw_reading(context, &reading);
         }
-        uint32_t next_delay_ms = 10u;
-        result = kct_lvgl_system_process(&context->graphics, &next_delay_ms);
+        uint32_t next_delay_milliseconds = 10u;
+        result = kct_lvgl_system_process(&context->graphics, &next_delay_milliseconds);
         if(result != ESP_OK) {
             printf("Motion LVGL refresh failed: %s\n",
                 esp_err_to_name(result));
             break;
         }
-        TickType_t ticks = pdMS_TO_TICKS(next_delay_ms);
+        TickType_t ticks = pdMS_TO_TICKS(next_delay_milliseconds);
         vTaskDelay(ticks > 0u ? ticks : 1u);
     }
 

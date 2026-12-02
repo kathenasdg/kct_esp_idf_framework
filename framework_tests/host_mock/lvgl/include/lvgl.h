@@ -48,6 +48,7 @@ typedef struct {
 enum {
     LV_COLOR_FORMAT_RGB565 = 1,
     LV_DISPLAY_RENDER_MODE_PARTIAL = 1,
+    LV_DISPLAY_RENDER_MODE_DIRECT = 2,
     LV_INDEV_TYPE_POINTER = 1,
     LV_INDEV_STATE_RELEASED = 0,
     LV_INDEV_STATE_PRESSED = 1,
@@ -67,10 +68,14 @@ void lv_tick_set_cb(lv_mock_tick_cb callback);
 lv_display_t *lv_display_create(int32_t width, int32_t height);
 void lv_display_delete(lv_display_t *display);
 void lv_display_set_color_format(lv_display_t *display, int format);
+uint32_t lv_draw_buf_width_to_stride(uint32_t width, int format);
+void *lv_draw_buf_align(void *buffer, int format);
 void lv_display_set_buffers(lv_display_t *display, uint8_t *first,
     uint8_t *second, size_t bytes, int render_mode);
 void lv_display_set_flush_cb(lv_display_t *display, lv_mock_flush_cb callback);
 void lv_display_flush_ready(lv_display_t *display);
+void lv_display_set_flush_wait_cb(lv_display_t *display,
+    void (*callback)(lv_display_t *));
 lv_indev_t *lv_indev_create(void);
 void lv_indev_delete(lv_indev_t *input);
 void lv_indev_set_type(lv_indev_t *input, int type);

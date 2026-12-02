@@ -49,7 +49,7 @@ esp_err_t kct_audio_controllers_es8311_set_volume(
 /// @brief Transfer signed 16-bit mono PCM using the standard audio API.
 esp_err_t kct_audio_controllers_es8311_write(
     kct_audio_controllers_es8311 *codec, const uint8_t *pcm_bytes,
-    size_t size_bytes, size_t *bytes_written, uint32_t timeout_ms);
+    size_t size_bytes, size_t *bytes_written, uint32_t timeout_milliseconds);
 
 /// @brief Disable the speaker first, then release codec and I2S resources.
 esp_err_t kct_audio_controllers_es8311_deinitialize(

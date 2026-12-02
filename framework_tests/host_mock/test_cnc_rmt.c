@@ -96,9 +96,10 @@ esp_err_t rmt_transmit(rmt_channel_handle_t channel,
 }
 
 /// @details Model completed transfer and require a bounded non-zero wait.
-esp_err_t rmt_tx_wait_all_done(rmt_channel_handle_t channel, int timeout_ms)
+esp_err_t rmt_tx_wait_all_done(rmt_channel_handle_t channel,
+    int timeout_milliseconds)
 {
-    assert(channel == &channel_instance && timeout_ms > 0);
+    assert(channel == &channel_instance && timeout_milliseconds > 0);
     return ESP_OK;
 }
 

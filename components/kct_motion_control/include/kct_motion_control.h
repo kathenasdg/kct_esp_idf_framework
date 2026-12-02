@@ -20,8 +20,8 @@
 enum {
     KCT_MOTION_MAX_JOINTS = 32,
     KCT_MOTION_QUEUE_LENGTH = 8,
-    KCT_MOTION_MAX_DURATION_MS = 60000,
-    KCT_MOTION_DEFAULT_WATCHDOG_MS = 100,
+    KCT_MOTION_MAX_DURATION_MILLISECONDS = 60000,
+    KCT_MOTION_DEFAULT_WATCHDOG_MILLISECONDS = 100,
     KCT_MOTION_MILLIDEGREES_PER_DEGREE = 1000,
     KCT_MOTION_STEP_MILLIDEGREES = 1800,
     KCT_MOTION_MIN_STEP_SPEED = 1,
@@ -134,7 +134,7 @@ typedef esp_err_t (*kct_motion_read_support)(
 typedef struct {
     // Borrowed from the controller's one-time allocation; never free here.
     int32_t *destination_millidegrees;
-    uint32_t duration_ms;
+    uint32_t duration_milliseconds;
     kct_motion_support needed_support;
     bool check_support;
     // Discrete movement requests use exactly 1.8 degrees per step.
@@ -180,20 +180,22 @@ typedef struct {
     // This is the sole allocation owner. All other pointers borrow it.
     uint8_t *storage;
     size_t joint_count;
+    size_t queue_capacity;
     size_t queue_head;
     size_t queue_count;
-    uint32_t segment_start_ms;
+    uint32_t segment_start_milliseconds;
     // Step movements use a per-step clock, not fractional interpolation.
     // The configured rate can be changed while a step move is active.
-    uint32_t step_last_ms;
+    uint32_t step_last_milliseconds;
     // Fractional step credit in thousandths; carries timing remainder.
     uint32_t step_phase_thousandths;
     uint32_t step_speed_steps_s;
     uint32_t step_count_done;
     // Never permit fixed-point rounding to reverse a movement.
     uint32_t last_smooth_fraction;
-    uint32_t last_update_ms;
-    uint32_t maximum_tick_gap_ms;
+    uint64_t segment_reciprocal;
+    uint32_t last_update_milliseconds;
+    uint32_t maximum_tick_gap_milliseconds;
     kct_motion_write_joint write_joint;
     kct_motion_enable_drives enable_drives;
     kct_motion_disable_drives disable_drives;
@@ -216,6 +218,14 @@ esp_err_t kct_motion_control_initialize(kct_motion_control *control,
     kct_motion_enable_drives enable_drives,
     kct_motion_disable_drives disable_drives);
 
+/// @brief Initialise with a queue capacity of 2 through 8 segments.
+esp_err_t kct_motion_control_initialize_with_queue_capacity(
+    kct_motion_control *control,
+    const kct_motion_joint_configuration *joints, size_t joint_count,
+    kct_motion_write_joint write_joint,
+    kct_motion_enable_drives enable_drives,
+    kct_motion_disable_drives disable_drives, size_t queue_capacity);
+
 /// @brief Set optional position and foot-support sensor functions.
 /// @note Configure these while the controller is disarmed.
 esp_err_t kct_motion_control_set_feedback(kct_motion_control *control,
@@ -225,7 +235,7 @@ esp_err_t kct_motion_control_set_feedback(kct_motion_control *control,
 /// @brief Set the largest permitted interval between update calls.
 /// @note Set before arming. A missed deadline latches a fault.
 esp_err_t kct_motion_control_set_watchdog(kct_motion_control *control,
-    uint32_t maximum_gap_ms);
+    uint32_t maximum_gap_milliseconds);
 
 /// @brief Supply measured signed millidegree angles after calibration.
 /// @warning Never use desired or assumed positions as sensor readings.
@@ -248,11 +258,11 @@ esp_err_t kct_motion_control_clear_fault(kct_motion_control *control);
 /// @brief Queue a timed pose in signed integer millidegrees.
 esp_err_t kct_motion_control_move_pose(kct_motion_control *control,
     const int32_t *destination_millidegrees, size_t count,
-    uint32_t duration_ms);
+    uint32_t duration_milliseconds);
 
 /// @brief Queue a move for one joint, leaving the others unchanged.
 esp_err_t kct_motion_control_move_joint(kct_motion_control *control,
-    size_t joint, int32_t destination_millidegrees, uint32_t duration_ms);
+    size_t joint, int32_t destination_millidegrees, uint32_t duration_milliseconds);
 
 /// @brief Change the commanded rate for discrete step movements.
 /// @details One full step is 1.8 degrees; the rate is in steps/second.
@@ -279,7 +289,7 @@ esp_err_t kct_motion_control_move_joint_steps(
 esp_err_t kct_motion_control_move_part(kct_motion_control *control,
     kct_motion_part part, kct_motion_side side,
     const int32_t *destination_millidegrees, size_t count,
-    uint32_t duration_ms);
+    uint32_t duration_milliseconds);
 
 /// @brief Solve two-link geometry using integer millimetres and angles.
 /// @details Outputs signed millidegrees. Returns an error for unreachable
@@ -297,14 +307,14 @@ esp_err_t kct_motion_control_solve_two_link(
 esp_err_t kct_motion_control_plan_biped_step(
     kct_motion_control *control, const kct_motion_biped *body,
     kct_motion_side moving_leg, int32_t step_mm, int32_t lift_mm,
-    uint32_t duration_ms);
+    uint32_t duration_milliseconds);
 
 /// @brief Calculate and send bounded joint commands at a regular interval.
 /// @details Use a monotonic millisecond clock from one application task.
 /// This does not create a task or perform allocations. The timing is
 /// best-effort and is subject to the chosen hardware and scheduler.
 esp_err_t kct_motion_control_update(kct_motion_control *control,
-    uint32_t now_ms);
+    uint32_t now_milliseconds);
 
 /// @brief Report state or integer millidegree positions without I/O.
 kct_motion_state kct_motion_control_get_state(

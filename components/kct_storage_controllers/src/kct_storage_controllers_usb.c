@@ -28,10 +28,10 @@ enum {
     KCT_USB_WORKER_STACK = 4096,
     KCT_USB_WORKER_PRIORITY = 5,
     KCT_USB_MAX_OPEN_FILES = 3,
-    KCT_USB_SHUTDOWN_MS = 10000,
-    KCT_USB_EVENT_WAIT_MS = 10,
+    KCT_USB_SHUTDOWN_MILLISECONDS = 10000,
+    KCT_USB_EVENT_WAIT_MILLISECONDS = 10,
     KCT_USB_SHUTDOWN_ATTEMPTS = 100,
-    KCT_USB_RETRY_PAUSE_MS = 250
+    KCT_USB_RETRY_PAUSE_MILLISECONDS = 250
 };
 
 /// @brief The default mount point remains valid for the whole application.
@@ -270,9 +270,9 @@ static void kct_usb_worker(void *argument)
     while(!atomic_load(&storage->stop_requested)) {
         uint32_t flags = 0u;
 
-        usb_host_lib_handle_events(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MS),
+        usb_host_lib_handle_events(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MILLISECONDS),
             &flags);
-        msc_host_handle_events(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MS));
+        msc_host_handle_events(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MILLISECONDS));
 
         // All mounting and unmounting is serialised against file operations.
         if(xSemaphoreTake(storage->lock, portMAX_DELAY) == pdTRUE) {
@@ -320,13 +320,13 @@ static void kct_usb_worker(void *argument)
         if(release_failures >= KCT_USB_SHUTDOWN_ATTEMPTS) {
             // Slow down persistent failures, but never discard ownership.
             release_failures = 0u;
-            vTaskDelay(pdMS_TO_TICKS(KCT_USB_RETRY_PAUSE_MS));
+            vTaskDelay(pdMS_TO_TICKS(KCT_USB_RETRY_PAUSE_MILLISECONDS));
         }
 
         uint32_t flags = 0u;
-        usb_host_lib_handle_events(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MS),
+        usb_host_lib_handle_events(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MILLISECONDS),
             &flags);
-        msc_host_handle_events(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MS));
+        msc_host_handle_events(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MILLISECONDS));
     }
 
     // Signal this stage exactly once. The requesting task consumes the
@@ -339,9 +339,9 @@ static void kct_usb_worker(void *argument)
     // events while that task tries or retries the class-driver teardown.
     while(!atomic_load(&storage->class_uninstalled)) {
         uint32_t flags = 0u;
-        usb_host_lib_handle_events(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MS),
+        usb_host_lib_handle_events(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MILLISECONDS),
             &flags);
-        msc_host_handle_events(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MS));
+        msc_host_handle_events(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MILLISECONDS));
     }
 
     // The USB Host library may temporarily refuse uninstall while devices
@@ -349,7 +349,7 @@ static void kct_usb_worker(void *argument)
     while(storage->host_installed) {
         for(int attempt = 0; attempt < KCT_USB_SHUTDOWN_ATTEMPTS; attempt++) {
             uint32_t flags = 0u;
-            usb_host_lib_handle_events(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MS),
+            usb_host_lib_handle_events(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MILLISECONDS),
                 &flags);
 
             if((flags & USB_HOST_LIB_EVENT_FLAGS_NO_CLIENTS) != 0u) {
@@ -373,7 +373,7 @@ static void kct_usb_worker(void *argument)
             atomic_store(&storage->lifecycle,
                 KCT_STORAGE_CONTROLLERS_USB_LIFECYCLE_STOPPING);
         } else {
-            vTaskDelay(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MS));
+            vTaskDelay(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MILLISECONDS));
         }
     }
 
@@ -774,11 +774,12 @@ esp_err_t kct_storage_controllers_usb_deinitialize(
         KCT_STORAGE_CONTROLLERS_USB_LIFECYCLE_STOPPING);
 
     for(int attempt = 0;
-        attempt < KCT_USB_SHUTDOWN_MS / KCT_USB_EVENT_WAIT_MS; attempt++) {
+        attempt < KCT_USB_SHUTDOWN_MILLISECONDS /
+            KCT_USB_EVENT_WAIT_MILLISECONDS; attempt++) {
         if(atomic_load(&storage->active_accesses) == 0u) {
             break;
         }
-        vTaskDelay(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MS));
+        vTaskDelay(pdMS_TO_TICKS(KCT_USB_EVENT_WAIT_MILLISECONDS));
     }
 
     if(atomic_load(&storage->active_accesses) != 0u) {
@@ -808,7 +809,7 @@ esp_err_t kct_storage_controllers_usb_deinitialize(
     // even if the next class/worker wait timed out the previous time.
     if(!storage->unmount_acknowledged) {
         if(xSemaphoreTake(storage->unmounted,
-            pdMS_TO_TICKS(KCT_USB_SHUTDOWN_MS)) != pdTRUE) {
+            pdMS_TO_TICKS(KCT_USB_SHUTDOWN_MILLISECONDS)) != pdTRUE) {
             atomic_store(&storage->lifecycle,
                 KCT_STORAGE_CONTROLLERS_USB_LIFECYCLE_CLEANUP_RETRY);
             atomic_store(&storage->shutdown_busy, false);
@@ -835,7 +836,7 @@ esp_err_t kct_storage_controllers_usb_deinitialize(
     // The worker only signals stopped after usb_host_uninstall succeeds.
     // A timeout here leaves all semaphores and shutdown stages intact.
     if(xSemaphoreTake(storage->stopped,
-        pdMS_TO_TICKS(KCT_USB_SHUTDOWN_MS)) != pdTRUE) {
+        pdMS_TO_TICKS(KCT_USB_SHUTDOWN_MILLISECONDS)) != pdTRUE) {
         atomic_store(&storage->shutdown_busy, false);
         return atomic_load(&storage->shutdown_error) == ESP_OK ?
             ESP_ERR_TIMEOUT : atomic_load(&storage->shutdown_error);

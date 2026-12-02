@@ -118,12 +118,12 @@ touch events, draws any changed areas and suggests a short delay:
 
 ```c
 while(true) {
-    uint32_t delay_ms = 10;
-    esp_err_t result = kct_lvgl_system_process(&graphics, &delay_ms);
+    uint32_t delay_milliseconds = 10;
+    esp_err_t result = kct_lvgl_system_process(&graphics, &delay_milliseconds);
     if(result != ESP_OK) {
         break;
     }
-    vTaskDelay(pdMS_TO_TICKS(delay_ms));
+    vTaskDelay(pdMS_TO_TICKS(delay_milliseconds));
 }
 ```
 

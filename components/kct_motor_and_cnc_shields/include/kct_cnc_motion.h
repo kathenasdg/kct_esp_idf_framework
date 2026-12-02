@@ -68,10 +68,8 @@ bool kct_cnc_motion_get_fault(const kct_cnc_motion *motion);
 /// software delay, not accurate hardware timing or an acceleration planner.
 /// @warning Every step is checked but motor safety still requires an
 /// independent physical emergency stop. This call blocks its caller.
-esp_err_t kct_cnc_motion_run_steps(kct_cnc_motion *motion,
-    kct_cnc_axis axis,
-    size_t steps,
-    uint32_t interval_microseconds);
+esp_err_t kct_cnc_motion_run_steps(kct_cnc_motion *motion, kct_cnc_axis axis,
+    size_t steps, uint32_t interval_microseconds);
 
 /// @brief Run a straight XY move using integer Bresenham steps.
 /// @details Use set_direction() for X/Y before arm(). Negative step counts
@@ -79,8 +77,8 @@ esp_err_t kct_cnc_motion_run_steps(kct_cnc_motion *motion,
 /// Movements are limited to 10,000 ticks and run on the calling task.
 /// @warning Software timing is not suitable for safety-critical machinery.
 esp_err_t kct_cnc_motion_run_line_xy(kct_cnc_motion *motion,
-    int32_t x_steps, int32_t y_steps, uint32_t starting_interval_us,
-    uint32_t running_interval_us, size_t ramp_steps);
+    int32_t x_steps, int32_t y_steps, uint32_t starting_interval_microseconds,
+    uint32_t running_interval_microseconds, size_t ramp_steps);
 
 /// @brief Generate guarded STEP pulses using the ESP32 RMT timer.
 /// @details Pulse high time is set by the shield. The whole period must fit

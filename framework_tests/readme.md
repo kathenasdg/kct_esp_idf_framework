@@ -18,6 +18,7 @@ or timing of real hardware.
   deterministic C tests with Clang or GCC, without installing ESP-IDF.
 - `check_file_style.py`: check file headers and end-of-file markers.
 - `check_line_width.py`: check framework source and documentation width.
+- `check_api_naming.py`: guard the reviewed API and helper names.
 - `build_all_configurations.zsh`: build application/profile combinations
   using an installed ESP-IDF environment, in Debug and Release modes.
 - `component_memory_usage.zsh`: collect linked component memory and flash

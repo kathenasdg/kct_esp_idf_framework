@@ -287,7 +287,7 @@ static void test_queue_and_faults(void)
     // and recover only through its documented reset path.
     kct_motion_control control = {0};
     prepare(&control);
-    for(size_t index = 0; index < KCT_MOTION_QUEUE_LENGTH; index++) {
+    for(size_t index = 0; index < control.queue_capacity; index++) {
         int32_t position = index % 2u == 0 ? 5000 : 0;
         assert(kct_motion_control_move_joint(&control, 4,
             position, 200) == ESP_OK);
@@ -639,8 +639,9 @@ static void test_four_leg_two_axis_wrist(void)
     joints[0].location = KCT_MOTION_JOINT_WRIST;
     joints[1].location = KCT_MOTION_JOINT_WRIST;
     memset(actual_millidegrees, 0, sizeof(actual_millidegrees));
-    assert(kct_motion_control_initialize(&control, joints, 2u,
-        test_write, test_enable, test_disable) == ESP_OK);
+    assert(kct_motion_control_initialize_with_queue_capacity(
+        &control, joints, 2u, test_write, test_enable, test_disable,
+        4u) == ESP_OK);
     const int32_t origin[2] = {0, 0};
     assert(kct_motion_control_set_current_pose(&control, origin,
         2u) == ESP_OK);
@@ -775,8 +776,9 @@ static void test_four_stage_discrete_wrist(void)
         test_joint("side wrist", KCT_MOTION_PART_WRIST,
             KCT_MOTION_SIDE_LEFT)
     };
-    assert(kct_motion_control_initialize(&control, joints, 2u,
-        test_write, test_enable, test_disable) == ESP_OK);
+    assert(kct_motion_control_initialize_with_queue_capacity(
+        &control, joints, 2u, test_write, test_enable, test_disable,
+        4u) == ESP_OK);
     int32_t pose[2] = {0, 0};
     assert(kct_motion_control_set_current_pose(&control, pose, 2u) ==
         ESP_OK);
@@ -850,18 +852,23 @@ static void test_fractional_step_timing_and_compact_storage(void)
     // The ring can refill its just-dequeued slot while the active move
     // still uses the original independent destination pose.
     control = (kct_motion_control){0};
-    assert(kct_motion_control_initialize(&control, &joint, 1u,
-        test_write, test_enable, test_disable) == ESP_OK);
+    assert(kct_motion_control_initialize_with_queue_capacity(
+        &control, &joint, 1u, test_write, test_enable, test_disable,
+        1u) == ESP_ERR_INVALID_ARG);
+    assert(kct_motion_control_initialize_with_queue_capacity(
+        &control, &joint, 1u, test_write, test_enable, test_disable,
+        2u) == ESP_OK);
+    assert(control.queue_capacity == 2u);
     assert(kct_motion_control_set_current_pose(&control, origin, 1u) ==
         ESP_OK);
     assert(kct_motion_control_arm(&control) == ESP_OK);
     assert(kct_motion_control_set_step_speed(&control, 10u) == ESP_OK);
-    for(size_t index = 0u; index < KCT_MOTION_QUEUE_LENGTH; index++) {
+    for(size_t index = 0u; index < control.queue_capacity; index++) {
         assert(kct_motion_control_move_joint_steps(&control, 0u, 1) ==
             ESP_OK);
     }
     assert(kct_motion_control_update(&control, 0u) == ESP_OK);
-    assert(control.queue_count == KCT_MOTION_QUEUE_LENGTH - 1u);
+    assert(control.queue_count == control.queue_capacity - 1u);
     assert(kct_motion_control_move_joint_steps(&control, 0u, 1) ==
         ESP_OK);
     assert(control.active_segment.destination_millidegrees[0] == 1800);

@@ -51,13 +51,13 @@ static void kct_audio_controllers_record_error(esp_err_t result,
 }
 
 /// @brief Translate user timeouts, preserving an explicit infinite wait.
-static TickType_t kct_audio_controllers_wait_ticks(uint32_t timeout_ms)
+static TickType_t kct_audio_controllers_wait_ticks(uint32_t timeout_milliseconds)
 {
-    if(timeout_ms == UINT32_MAX) {
+    if(timeout_milliseconds == UINT32_MAX) {
         return portMAX_DELAY;
     }
 
-    return pdMS_TO_TICKS(timeout_ms);
+    return pdMS_TO_TICKS(timeout_milliseconds);
 }
 
 /// @brief Disable an amplifier and release its optional dedicated GPIO.
@@ -376,7 +376,7 @@ static bool kct_audio_controllers_valid_transfer(
 /// @brief Transfer caller-owned PCM buffers without retaining a pointer.
 esp_err_t kct_audio_controllers_write(
     kct_audio_controllers *controller, const uint8_t *pcm_bytes,
-    size_t size_bytes, size_t *bytes_written, uint32_t timeout_ms)
+    size_t size_bytes, size_t *bytes_written, uint32_t timeout_milliseconds)
 {
     if(bytes_written == NULL) {
         return ESP_ERR_INVALID_ARG;
@@ -397,13 +397,13 @@ esp_err_t kct_audio_controllers_write(
 
     return i2s_channel_write(controller->transmit_channel, pcm_bytes,
         size_bytes, bytes_written,
-        kct_audio_controllers_wait_ticks(timeout_ms));
+        kct_audio_controllers_wait_ticks(timeout_milliseconds));
 }
 
 /// @brief Read optional microphone samples into a caller-provided buffer.
 esp_err_t kct_audio_controllers_read(
     kct_audio_controllers *controller, uint8_t *pcm_bytes,
-    size_t size_bytes, size_t *bytes_read, uint32_t timeout_ms)
+    size_t size_bytes, size_t *bytes_read, uint32_t timeout_milliseconds)
 {
     if(bytes_read == NULL) {
         return ESP_ERR_INVALID_ARG;
@@ -423,7 +423,7 @@ esp_err_t kct_audio_controllers_read(
     }
 
     return i2s_channel_read(controller->receive_channel, pcm_bytes,
-        size_bytes, bytes_read, kct_audio_controllers_wait_ticks(timeout_ms));
+        size_bytes, bytes_read, kct_audio_controllers_wait_ticks(timeout_milliseconds));
 }
 
 // End of file.

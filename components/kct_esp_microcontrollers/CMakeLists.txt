@@ -73,11 +73,19 @@ else()
         "src/kct_esp_microcontrollers_wireless_disabled.c")
 endif()
 
+if(KCT_ENABLE_EXECUTION_PROFILING)
+    list(APPEND _kct_sources
+        "src/kct_esp_microcontrollers_performance_counter.c")
+else()
+    list(APPEND _kct_sources
+        "src/kct_esp_microcontrollers_performance_counter_disabled.c")
+endif()
+
 idf_component_register(
     SRCS ${_kct_sources}
     INCLUDE_DIRS "include"
     REQUIRES esp_common esp_driver_gpio spi_flash heap esp_hw_support
-        esp_system log freertos
+        esp_system log freertos esp_timer
     PRIV_REQUIRES ${_kct_wireless_private_dependencies}
 )
 

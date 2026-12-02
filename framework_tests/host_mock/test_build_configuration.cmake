@@ -40,6 +40,45 @@ elseif(KCT_BUILD_TYPE STREQUAL "release")
 endif()
 ]=])
 
+# Verify the profile selector independently of the ESP-IDF toolchain.
+file(WRITE "${_kct_temp_root}/profile_check.cmake" [=[
+cmake_minimum_required(VERSION 3.22)
+include("${KCT_TEST_ROOT}/cmake/kct_build_configuration.cmake")
+if(NOT KCT_PERFORMANCE_PROFILE STREQUAL KCT_TEST_EXPECTED)
+    message(FATAL_ERROR "Unexpected resource profile")
+endif()
+get_property(_choices CACHE KCT_PERFORMANCE_PROFILE PROPERTY STRINGS)
+if(NOT _choices STREQUAL "low_memory;balanced;performance")
+    message(FATAL_ERROR "Unexpected resource profile choices")
+endif()
+]=])
+foreach(_mode IN ITEMS debug release)
+    foreach(_profile IN ITEMS default low_memory balanced performance legacy)
+        set(_expected "${_profile}")
+        set(_profile_arg "-DKCT_PERFORMANCE_PROFILE=${_profile}")
+        if(_profile STREQUAL "default")
+            set(_expected balanced)
+            set(_profile_arg "")
+        endif()
+        execute_process(
+            COMMAND "${CMAKE_COMMAND}"
+                "-DKCT_TEST_ROOT=${_kct_root}"
+                "-DKCT_TEST_EXPECTED=${_expected}"
+                "-DKCT_BUILD_TYPE=${_mode}" ${_profile_arg}
+                -P "${_kct_temp_root}/profile_check.cmake"
+            RESULT_VARIABLE _profile_result
+            OUTPUT_QUIET ERROR_VARIABLE _profile_error)
+        if(_profile STREQUAL "legacy")
+            if(_profile_result EQUAL 0 OR NOT _profile_error MATCHES
+               "Invalid KCT_PERFORMANCE_PROFILE")
+                message(FATAL_ERROR "Removed profile was not rejected")
+            endif()
+        elseif(NOT _profile_result EQUAL 0)
+            message(FATAL_ERROR "Profile check failed: ${_profile_error}")
+        endif()
+    endforeach()
+endforeach()
+
 # All example projects use the same common configuration checks.
 set(_kct_cases
     cnc_shield_test

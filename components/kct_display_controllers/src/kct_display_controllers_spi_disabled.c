@@ -53,4 +53,12 @@ esp_err_t kct_display_controllers_spi_fill_pixels(
     return ESP_ERR_NOT_SUPPORTED;
 }
 
+esp_err_t kct_display_controllers_spi_write_rgb565(
+    kct_display_controllers *display __attribute__((unused)),
+    const uint16_t *pixels __attribute__((unused)),
+    size_t count __attribute__((unused)))
+{
+    return ESP_ERR_NOT_SUPPORTED;
+}
+
 // End of file.

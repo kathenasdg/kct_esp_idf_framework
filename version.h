@@ -16,13 +16,13 @@
 static uint16_t const version_major = 2026u;
 
 /// @brief Minor version component, month.
-static uint16_t const version_minor = 11u;
+static uint16_t const version_minor = 12u;
 
 /// @brief Framework revision number within the current year and month.
-static uint16_t const version_bugfix = 144u;
+static uint16_t const version_bugfix = 1u;
 
 /// @brief Development-team iteration within the framework revision.
-static uint16_t const version_development_team_quirking = 0u;
+static uint16_t const version_development_team_quirking = 3u;
 
 /// @brief Version components in year, month, revision and iteration order.
 static uint16_t const version[4] = {

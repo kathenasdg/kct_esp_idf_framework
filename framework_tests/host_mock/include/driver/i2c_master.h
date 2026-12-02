@@ -56,7 +56,7 @@ typedef struct {
 /// @brief Probe test addresses, including GT911 profile and FT6336U address
 /// selection.
 esp_err_t i2c_master_probe(i2c_master_bus_handle_t bus, uint16_t address,
-    int timeout_ms);
+    int timeout_milliseconds);
 
 /// @brief Create and release mock I2C device handles without hardware side
 /// effects.
@@ -67,11 +67,11 @@ esp_err_t i2c_master_bus_rm_device(i2c_master_dev_handle_t device);
 /// @brief Forward register writes to the test double; no physical I2C transfer
 /// occurs.
 esp_err_t i2c_master_transmit(i2c_master_dev_handle_t device,
-    const uint8_t *buffer, size_t length, int timeout_ms);
+    const uint8_t *buffer, size_t length, int timeout_milliseconds);
 
 /// @brief Return deterministic registers for generic and FT6336U touch tests.
 esp_err_t i2c_master_transmit_receive(i2c_master_dev_handle_t device,
     const uint8_t *transmit, size_t transmit_length,
-    uint8_t *receive, size_t receive_length, int timeout_ms);
+    uint8_t *receive, size_t receive_length, int timeout_milliseconds);
 
 // End of file.

@@ -47,8 +47,9 @@ else()
     list(APPEND _kct_display_sources
         "src/kct_display_controllers_spi_disabled.c")
 endif()
-if(KCT_DISPLAY_BACKENDS STREQUAL "all" OR
-   KCT_DISPLAY_BACKENDS STREQUAL "rgb")
+if((KCT_DISPLAY_BACKENDS STREQUAL "all" OR
+    KCT_DISPLAY_BACKENDS STREQUAL "rgb") AND
+   (CONFIG_SOC_LCD_RGB_SUPPORTED OR CONFIG_SOC_LCDCAM_RGB_LCD_SUPPORTED))
     list(APPEND _kct_display_sources
         "src/kct_display_controllers_rgb.c"
         "src/kct_display_controllers_st7701s.c"
@@ -75,5 +76,10 @@ idf_component_register(
 )
 
 target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu17 -Wall -Wextra )
+
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/kct_resource_configuration.cmake")
+kct_generate_resource_configuration("${CMAKE_CURRENT_BINARY_DIR}/kct_generated")
+target_include_directories(${COMPONENT_LIB} PRIVATE
+    "${CMAKE_CURRENT_BINARY_DIR}/kct_generated")
 
 # End of file.
