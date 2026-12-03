@@ -126,7 +126,7 @@ void app_main(void)
         }
 
         // Give the display and other FreeRTOS tasks time to run.
-        TickType_t ticks = pdMS_TO_TICKS(next_delay_millisecondss);
+        TickType_t ticks = pdMS_TO_TICKS(next_delay_milliseconds);
         vTaskDelay(ticks > 0u ? ticks : 1u);
     }
 
