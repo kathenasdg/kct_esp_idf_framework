@@ -201,3 +201,17 @@ your actual display before relying on the application. Host tests cannot
 confirm screen timing or physical wiring.
 
 <!-- End of file. -->
+
+## Timer-driven owner scheduling
+
+Applications with their own event producers can use `kct_lvgl_system_process_deadline()`
+and `kct_lvgl_system_event_wait()` instead of polling every 20 ms. Initialize a caller-owned
+`kct_lvgl_system_event` from `kct_lvgl_system_events.h`. The owner drains application queues,
+processes LVGL, and waits for the returned delay or a shorter application deadline. Other tasks
+publish their data first and then call `kct_lvgl_system_event_signal()`. Signals coalesce and a
+signal before the wait is retained. The event is task-context only; it does not install a GPIO
+interrupt or call LVGL from another task. Stop all producers before deleting the event.
+
+The timer deadline is capped at 1000 ms on touchless displays and 20 ms with touch. LVGL's own
+refresh and input timers may require earlier wakeups. The original process API is unchanged.
+Native DMA completion and the existing worker fallback retain their original ownership rules.

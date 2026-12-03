@@ -450,3 +450,22 @@ Combine this with the existing before/after checkpoint diagnostics to
 measure startup costs and compare Debug with Release on the actual target.
 
 <!-- End of file. -->
+
+## Per-core CPU utilisation
+
+Enable `CONFIG_FREERTOS_USE_TRACE_FACILITY` and `CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS`
+in `idf.py menuconfig` (FreeRTOS runtime statistics). Prefer the ESP timer statistics clock
+for stable intervals. Existing builds retain their configuration; the API returns
+`ESP_ERR_NOT_SUPPORTED` when either option is disabled. Include
+`kct_esp_microcontrollers_cpu_diagnostics.h` and zero-initialize a diagnostics object.
+Call `kct_esp_microcontrollers_sample_cpu_diagnostics()` approximately once per second from
+one task. The first successful sample establishes a baseline. When `interval_valid` is true,
+`busy_permille[core]` reports non-idle scheduled time from 0 to 1000 for each core. Divide
+by ten for percent. The number of available cores is reported in `core_count`.
+
+The function captures FreeRTOS task statistics, matches idle tasks by handle, and temporarily
+allocates a task snapshot; it does not create tasks or pin them. Do not call in a hot path.
+This is an estimate of scheduler-accounted non-idle time, not hardware cycle accounting.
+Interrupt execution may be attributed to the interrupted task. Task runtime counters may
+lag until context switch; inconsistent intervals and counter wrap are discarded. The snapshot
+can fail if tasks are created concurrently; retry at the next sampling interval.

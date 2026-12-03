@@ -53,6 +53,15 @@ function(kct_generate_resource_configuration output_directory)
        KCT_AUDIO_WRITER_STACK_BYTES GREATER 2147483647)
         message(FATAL_ERROR "Invalid PCM writer stack size")
     endif()
+    foreach(worker IN ITEMS LVGL_FLUSH AUDIO_WRITER MOTION_WORKER)
+        if(NOT DEFINED KCT_${worker}_TASK_CORE OR KCT_${worker}_TASK_CORE STREQUAL "any")
+            set(${worker}_core -1)
+        elseif(KCT_${worker}_TASK_CORE MATCHES "^[01]$")
+            set(${worker}_core ${KCT_${worker}_TASK_CORE})
+        else()
+            message(FATAL_ERROR "KCT_${worker}_TASK_CORE must be any, 0 or 1")
+        endif()
+    endforeach()
     file(MAKE_DIRECTORY "${output_directory}")
     file(CONFIGURE OUTPUT "${output_directory}/kct_resource_configuration.h"
         CONTENT [=[
@@ -70,6 +79,26 @@ enum {
     KCT_MOTION_DEFAULT_QUEUE_CAPACITY = @motion@,
     KCT_AUDIO_WRITER_STACK_BYTES = @KCT_AUDIO_WRITER_STACK_BYTES@
 };
+]=] @ONLY)
+    file(CONFIGURE OUTPUT "${output_directory}/kct_task_configuration.h"
+        CONTENT [=[
+#pragma once
+
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+enum {
+    KCT_LVGL_FLUSH_TASK_CORE = @LVGL_FLUSH_core@,
+    KCT_AUDIO_WRITER_TASK_CORE = @AUDIO_WRITER_core@,
+    KCT_MOTION_WORKER_TASK_CORE = @MOTION_WORKER_core@
+};
+
+// An unavailable core resolves to scheduler-managed affinity, including core 1 on unicore.
+static inline int kct_task_configuration_resolve_core(int requested_core)
+{
+    return requested_core >= 0 && requested_core < configNUMBER_OF_CORES ?
+        requested_core : tskNO_AFFINITY;
+}
 ]=] @ONLY)
 endfunction()
 

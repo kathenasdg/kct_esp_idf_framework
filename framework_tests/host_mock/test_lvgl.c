@@ -16,6 +16,8 @@
 
 #include <assert.h>
 #include "kct_resource_configuration.h"
+#include "kct_task_configuration.h"
+
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -24,6 +26,8 @@
 
 #include "esp_heap_caps.h"
 #include "kct_lvgl_system.h"
+
+int kct_rtos_mock_last_task_core(void);
 
 // The test display keeps only the buffer and flush callback LVGL needs.
 struct lv_display_t {
@@ -235,10 +239,12 @@ void lv_indev_set_read_cb(lv_indev_t *input, lv_mock_read_cb callback)
 }
 /// @details Check the registered tick callback and return a fixed next-timer
 /// delay.
+static uint32_t mock_timer_delay = 12u;
+
 uint32_t lv_timer_handler(void)
 {
     assert(tick_callback() == now_milliseconds);
-    return 12u;
+    return mock_timer_delay;
 }
 /// @details Supply an in-memory root object for the sample UI.
 lv_obj_t *lv_screen_active(void) { return &mock_screen; }
@@ -434,6 +440,8 @@ int main(void)
     assert(graphics.draw_buffer_bytes == 480u * 17u * 2u);
     if(KCT_LVGL_ASYNC_FLUSH) {
         assert(psram_allocations == 2u && mock_display.wait != NULL);
+        assert(kct_rtos_mock_last_task_core() ==
+            kct_task_configuration_resolve_core(KCT_LVGL_FLUSH_TASK_CORE));
     } else {
         assert(psram_allocations == 1u);
     }
@@ -494,6 +502,11 @@ int main(void)
     now_milliseconds = 1234u;
     uint32_t delay_milliseconds = 0u;
     assert(kct_lvgl_system_process(&graphics, &delay_milliseconds) == ESP_OK);
+    mock_timer_delay = 250u;
+    uint32_t deadline = 0u;
+    assert(kct_lvgl_system_process_deadline(&graphics, &deadline) == ESP_OK);
+    assert(deadline == (graphics.touch == NULL ? 250u : 20u));
+    mock_timer_delay = 12u;
     assert(delay_milliseconds == 12u);
 
     // A failed flush should surface through the next LVGL process call.

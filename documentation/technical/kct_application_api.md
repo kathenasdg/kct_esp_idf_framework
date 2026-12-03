@@ -309,4 +309,32 @@ For more accurate single-axis STEP pulse widths, use
 Both methods check end stops, but neither replaces an independent physical
 emergency-stop circuit or real-world motor safety tests.
 
+## Hardware-assisted multi-axis CNC movement
+
+The explicit `kct_cnc_motion_run_hardware_line()` API moves two to four independent axes
+with synchronized RMT transmit channels. Pass four signed step counts (X, Y, Z, A),
+using zero for unused axes, and starting/running whole pulse periods in microseconds.
+Select matching directions and arm the interlock first. The symmetric ramp is specified
+in coordination ticks. A request must contain at least two moving axes; the existing
+single-axis and software XY functions remain available.
+
+Each coordination tick checks all moving axes before submitting a single symbol to each
+channel. An idle axis sends an all-low symbol so all channels start together. Integer
+line stepping determines which axes receive pulses. The owner waits for completion and
+checks end stops again before another tick. There is no queued multi-step pulse train.
+RMT hardware determines pulse widths; task scheduling and driver overhead may lengthen
+actual periods. The API is blocking, but does not busy-wait for pulse delays.
+
+Targets without hardware RMT TX synchronization return an error. Availability also
+depends on free RMT channels in the same group. Errors latch the motion fault and disable
+motor outputs. Do not automatically replay a failed move using software; the position
+may have changed. Re-home before another move. If RMT teardown fails, live driver memory
+is retained and the interlock rejects rearming, fault clearing and deinitialization until
+reboot. This is intentional to avoid releasing memory or GPIOs still owned by hardware.
+
+One task must exclusively own all shield and motion API calls. The API does not support
+concurrent software cancellation. A physical emergency stop must independently remove
+motor power. Validate pulse timing, limit-switch behavior and stopping distance on the
+actual hardware before use. Hardware sync does not guarantee a particular throughput.
+
 <!-- End of file. -->

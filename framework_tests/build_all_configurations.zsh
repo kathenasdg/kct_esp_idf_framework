@@ -65,7 +65,7 @@ fi
 # Set KCT_MATRIX_CLEAN_EACH=1 to rebuild each combination from scratch.
 # This takes longer but is useful for checking clean-build isolation.
 count=0
-expected_builds=$((6 * 10 * 2))
+expected_builds=$((2 * 10 * 2))
 
 # A named board must match an integrated display. Reuse one build tree
 # only when both its application and its Debug/Release mode are unchanged.

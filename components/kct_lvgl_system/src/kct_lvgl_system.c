@@ -369,7 +369,8 @@ esp_err_t kct_lvgl_system_initialize_display(kct_lvgl_system *ui,
 }
 
 /// @brief Run LVGL once and tell the caller when to run it again.
-esp_err_t kct_lvgl_system_process(kct_lvgl_system *ui, uint32_t *next_delay_milliseconds)
+static esp_err_t kct_lvgl_system_process_internal(kct_lvgl_system *ui,
+    uint32_t *next_delay_milliseconds, bool timer_driven)
 {
     if(ui == NULL || !ui->initialized || kct_lvgl_system_active != ui) {
         return ESP_ERR_INVALID_STATE;
@@ -388,11 +389,26 @@ esp_err_t kct_lvgl_system_process(kct_lvgl_system *ui, uint32_t *next_delay_mill
         if(suggested_delay == 0u) {
             suggested_delay = 1u;
         }
-        *next_delay_milliseconds = suggested_delay > KCT_LVGL_SYSTEM_MAXIMUM_POLL_MILLISECONDS ?
-            KCT_LVGL_SYSTEM_MAXIMUM_POLL_MILLISECONDS : suggested_delay;
+        // Touch still requires polling unless the application supplies a complete
+        // interrupt-driven input implementation. Do not change its latency.
+        const uint32_t maximum_delay = timer_driven && ui->touch == NULL ?
+            1000u : KCT_LVGL_SYSTEM_MAXIMUM_POLL_MILLISECONDS;
+        *next_delay_milliseconds = suggested_delay > maximum_delay ?
+            maximum_delay : suggested_delay;
     }
 
     return ui->last_error;
+}
+
+esp_err_t kct_lvgl_system_process(kct_lvgl_system *ui, uint32_t *next_delay_milliseconds)
+{
+    return kct_lvgl_system_process_internal(ui, next_delay_milliseconds, false);
+}
+
+esp_err_t kct_lvgl_system_process_deadline(kct_lvgl_system *ui,
+    uint32_t *next_delay_milliseconds)
+{
+    return kct_lvgl_system_process_internal(ui, next_delay_milliseconds, true);
 }
 
 /// @brief Release LVGL memory without shutting down caller-owned hardware.

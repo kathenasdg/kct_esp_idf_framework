@@ -20,6 +20,7 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 
+#include "kct_task_configuration.h"
 #include "kct_device_session.h"
 #include "kct_lvgl_system.h"
 #include "kct_motion_control.h"
@@ -48,10 +49,8 @@ typedef struct {
     lv_point_precise_t side_points[KCT_MOTION_BOX_SEGMENT_COUNT][2];
     lv_obj_t *top_lines[KCT_MOTION_BOX_SEGMENT_COUNT];
     lv_point_precise_t top_points[KCT_MOTION_BOX_SEGMENT_COUNT][2];
-    lv_point_precise_t side_support_points
-        [KCT_MOTION_BOX_SEGMENT_COUNT][2];
-    lv_point_precise_t top_support_points
-        [KCT_MOTION_BOX_SEGMENT_COUNT][2];
+    lv_point_precise_t side_support_points[KCT_MOTION_BOX_SEGMENT_COUNT][2];
+    lv_point_precise_t top_support_points[KCT_MOTION_BOX_SEGMENT_COUNT][2];
     lv_obj_t *position_track;
     lv_obj_t *position_fill;
     int32_t bar_half_width;
@@ -96,11 +95,8 @@ static esp_err_t simulated_disable(void)
 static void publish_reading(kct_motion_test_context *context,
     const kct_motion_visual_sample *reading)
 {
-    if(xQueueSend(context->reading_queue, reading, 0u) != pdTRUE) {
-        kct_motion_visual_sample discarded = {0};
-        (void)xQueueReceive(context->reading_queue, &discarded, 0u);
-        (void)xQueueSend(context->reading_queue, reading, 0u);
-    }
+    // A one-element mailbox atomically replaces stale visual snapshots.
+    (void)xQueueOverwrite(context->reading_queue, reading);
 }
 
 /// @brief Own and update the simulated controller independently of LVGL.
@@ -300,8 +296,8 @@ static void speed_pressed(lv_event_t *event)
 static bool start_motion_worker(kct_motion_test_context *context)
 {
     atomic_store(&context->stop_requested, false);
-    if(xTaskCreate(motion_worker, "kct_motion_sim", 4096u,
-        context, 5u, NULL) != pdPASS) {
+    if(xTaskCreatePinnedToCore(motion_worker, "kct_motion_sim", 4096u, context, 5u, NULL,
+        kct_task_configuration_resolve_core(KCT_MOTION_WORKER_TASK_CORE)) != pdPASS) {
         printf("Unable to start the simulated motion task.\n");
         return false;
     }
@@ -331,12 +327,12 @@ static lv_obj_t *make_stroke(lv_obj_t *screen, int32_t width,
     if(line != NULL) {
         lv_obj_set_pos(line, 0, 0);
         lv_obj_set_style_line_width(line, width, LV_PART_MAIN);
-        lv_obj_set_style_line_color(line, lv_color_hex(colour),
-            LV_PART_MAIN);
+        lv_obj_set_style_line_color(line, lv_color_hex(colour), LV_PART_MAIN);
         lv_obj_set_style_line_rounded(line, false, LV_PART_MAIN);
         lv_line_set_points(line, points, 2u);
         lv_obj_remove_flag(line, LV_OBJ_FLAG_CLICKABLE);
     }
+
     return line;
 }
 
@@ -347,8 +343,7 @@ static void copy_box_points(
     const kct_motion_wrist_stroke strokes[KCT_MOTION_BOX_SEGMENT_COUNT],
     lv_point_precise_t points[KCT_MOTION_BOX_SEGMENT_COUNT][2])
 {
-    for(size_t index = 0u; index < KCT_MOTION_BOX_SEGMENT_COUNT;
-        index++) {
+    for(size_t index = 0u; index < KCT_MOTION_BOX_SEGMENT_COUNT; index++) {
         points[index][0].x = strokes[index].start.x;
         points[index][0].y = strokes[index].start.y;
         points[index][1].x = strokes[index].end.x;
@@ -367,14 +362,15 @@ static bool create_box_section(kct_motion_test_context *context,
     lv_obj_t *lines[KCT_MOTION_BOX_SEGMENT_COUNT])
 {
     kct_motion_wrist_stroke strokes[KCT_MOTION_BOX_SEGMENT_COUNT];
-    bool projected = fixed_section ?
-        kct_motion_wrist_project_support(top_view, pivot_x,
+    bool projected = fixed_section ? kct_motion_wrist_project_support(top_view, pivot_x,
             pivot_y, context->wrist_scale, strokes) :
-        kct_motion_wrist_project_box(top_view, 0, pivot_x,
-            pivot_y, context->wrist_scale, strokes);
+            kct_motion_wrist_project_box(top_view, 0, pivot_x, pivot_y,
+            context->wrist_scale, strokes);
+
     if(!projected) {
         return false;
     }
+
     copy_box_points(strokes, points);
 
     for(size_t index = 0u; index < KCT_MOTION_BOX_SEGMENT_COUNT;
@@ -390,6 +386,7 @@ static bool create_box_section(kct_motion_test_context *context,
             return false;
         }
     }
+
     return true;
 }
 
@@ -419,11 +416,9 @@ static void draw_box_view(kct_motion_test_context *context,
 static void draw_wrist(kct_motion_test_context *context,
     int32_t top_millidegrees, int32_t side_millidegrees)
 {
-    draw_box_view(context, true, top_millidegrees,
-        context->top_wrist_x, context->top_wrist_y,
+    draw_box_view(context, true, top_millidegrees, context->top_wrist_x, context->top_wrist_y,
         context->top_points, context->top_lines);
-    draw_box_view(context, false, side_millidegrees,
-        context->side_wrist_x, context->side_wrist_y,
+    draw_box_view(context, false, side_millidegrees, context->side_wrist_x, context->side_wrist_y,
         context->side_points, context->side_lines);
 }
 
@@ -433,10 +428,8 @@ static void draw_wrist(kct_motion_test_context *context,
 static void draw_position_bar(kct_motion_test_context *context,
     int32_t millidegrees)
 {
-    int32_t offset = kct_motion_wrist_bar_offset(millidegrees,
-        context->bar_half_width);
-    int32_t start_x = offset < 0 ?
-        context->bar_mid_x + offset : context->bar_mid_x;
+    int32_t offset = kct_motion_wrist_bar_offset(millidegrees, context->bar_half_width);
+    int32_t start_x = offset < 0 ? context->bar_mid_x + offset : context->bar_mid_x;
     int32_t length = offset < 0 ? -offset : offset;
     // A one-pixel neutral centre is visible at zero degrees.
     lv_obj_set_pos(context->position_fill, start_x, context->bar_y - 2);
@@ -447,10 +440,8 @@ static void draw_position_bar(kct_motion_test_context *context,
 /// @note LVGL owns the screen; the FreeRTOS motion worker never edits it.
 static bool build_screen(kct_motion_test_context *context)
 {
-    int32_t width = lv_display_get_horizontal_resolution(
-        context->graphics.lvgl_display);
-    int32_t height = lv_display_get_vertical_resolution(
-        context->graphics.lvgl_display);
+    int32_t width = lv_display_get_horizontal_resolution(context->graphics.lvgl_display);
+    int32_t height = lv_display_get_vertical_resolution(context->graphics.lvgl_display);
     if(width < 240 || height < 180) {
         printf("Motion LVGL test needs at least 240 x 180 pixels.\n");
         return false;
@@ -592,18 +583,12 @@ static bool build_screen(kct_motion_test_context *context)
     if(top_label == NULL || side_label == NULL) {
         return false;
     }
-    lv_label_set_text(top_label, context->compact_screen ? "TOP" :
-        "TOP: SIDEWAYS");
-    lv_label_set_text(side_label, context->compact_screen ? "SIDE" :
-        "SIDE: UP/DOWN");
-    lv_obj_set_style_text_color(side_label,
-        lv_color_hex(0xB8CCE8u), LV_PART_MAIN);
-    lv_obj_set_style_text_color(top_label,
-        lv_color_hex(0xB8CCE8u), LV_PART_MAIN);
-    lv_obj_align(side_label, LV_ALIGN_TOP_MID,
-        context->side_wrist_x - (width / 2), 31);
-    lv_obj_align(top_label, LV_ALIGN_TOP_MID,
-        context->top_wrist_x - (width / 2), 31);
+    lv_label_set_text(top_label, context->compact_screen ? "TOP" : "TOP: SIDEWAYS");
+    lv_label_set_text(side_label, context->compact_screen ? "SIDE" : "SIDE: UP/DOWN");
+    lv_obj_set_style_text_color(side_label, lv_color_hex(0xB8CCE8u), LV_PART_MAIN);
+    lv_obj_set_style_text_color(top_label, lv_color_hex(0xB8CCE8u), LV_PART_MAIN);
+    lv_obj_align(side_label, LV_ALIGN_TOP_MID, context->side_wrist_x - (width / 2), 31);
+    lv_obj_align(top_label, LV_ALIGN_TOP_MID, context->top_wrist_x - (width / 2), 31);
 
     // Top and side labels are compact on smaller displays.
     lv_label_set_text(joint_label,
@@ -612,18 +597,13 @@ static bool build_screen(kct_motion_test_context *context)
         context->compact_screen ? "DIRECTION: 0" : "DIRECTION: STILL");
     lv_label_set_text(context->position_label, "+0.0 deg");
     lv_label_set_text(context->seconds_label, "Elapsed: 0 s");
-    lv_label_set_text(context->status_label,
-        context->compact_screen ? "MOVING" : "SIMULATED MOVEMENT");
-    lv_obj_set_style_text_color(joint_label,
-        lv_color_hex(0xF0F5FFu), LV_PART_MAIN);
-    lv_obj_set_style_text_color(context->direction_label,
-        lv_color_hex(0x5CE3C6u), LV_PART_MAIN);
-    lv_obj_set_style_text_color(context->position_label,
-        lv_color_hex(0xFFCA68u), LV_PART_MAIN);
-    lv_obj_set_style_text_color(context->seconds_label,
-        lv_color_hex(0xB8CCE8u), LV_PART_MAIN);
-    lv_obj_set_style_text_color(context->status_label,
-        lv_color_hex(0xB8CCE8u), LV_PART_MAIN);
+    lv_label_set_text(context->status_label, context->compact_screen ?
+        "MOVING" : "SIMULATED MOVEMENT");
+    lv_obj_set_style_text_color(joint_label, lv_color_hex(0xF0F5FFu), LV_PART_MAIN);
+    lv_obj_set_style_text_color(context->direction_label, lv_color_hex(0x5CE3C6u), LV_PART_MAIN);
+    lv_obj_set_style_text_color(context->position_label, lv_color_hex(0xFFCA68u), LV_PART_MAIN);
+    lv_obj_set_style_text_color(context->seconds_label, lv_color_hex(0xB8CCE8u), LV_PART_MAIN);
+    lv_obj_set_style_text_color(context->status_label, lv_color_hex(0xB8CCE8u), LV_PART_MAIN);
 
     // DIRECTION is now on the top row, at the far right. Shorter text
     // is used on narrow screens so it cannot cover the JOINT label.
@@ -632,6 +612,7 @@ static bool build_screen(kct_motion_test_context *context)
     lv_obj_align(context->position_label, LV_ALIGN_BOTTOM_MID, 0, -79);
     lv_obj_align(context->seconds_label, LV_ALIGN_BOTTOM_MID, 0, -59);
     lv_obj_align(context->status_label, LV_ALIGN_TOP_LEFT, 8, height - 71);
+
     return true;
 }
 

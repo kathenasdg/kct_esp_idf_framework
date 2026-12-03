@@ -42,7 +42,23 @@ typedef struct {
     uint8_t level0;
     uint8_t level1;
 } rmt_symbol_word_t;
-typedef struct { int loop_count; } rmt_transmit_config_t;
+typedef struct {
+    int loop_count;
+    struct {
+        unsigned int eot_level;
+        unsigned int queue_nonblocking;
+    } flags;
+} rmt_transmit_config_t;
+
+typedef struct kct_host_rmt_sync *rmt_sync_manager_handle_t;
+typedef struct {
+    const rmt_channel_handle_t *tx_channel_array;
+    size_t array_size;
+} rmt_sync_manager_config_t;
+esp_err_t rmt_new_sync_manager(const rmt_sync_manager_config_t *config,
+    rmt_sync_manager_handle_t *manager);
+esp_err_t rmt_sync_reset(rmt_sync_manager_handle_t manager);
+esp_err_t rmt_del_sync_manager(rmt_sync_manager_handle_t manager);
 
 esp_err_t rmt_new_tx_channel(const rmt_tx_channel_config_t *config,
     rmt_channel_handle_t *channel);

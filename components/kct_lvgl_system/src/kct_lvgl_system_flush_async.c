@@ -17,6 +17,7 @@
 #include "esp_heap_caps.h"
 
 #include "kct_resource_configuration.h"
+#include "kct_task_configuration.h"
 #include "kct_lvgl_system_flush_internal.h"
 
 // Single active LVGL instance: compile the worker out of ordinary builds.
@@ -153,8 +154,9 @@ void kct_lvgl_system_start_flush_worker(kct_lvgl_system *ui)
     kct_lvgl_async.queue = xQueueCreate(1u, sizeof(kct_lvgl_flush_job));
     kct_lvgl_async.complete = xSemaphoreCreateBinary();
     if(kct_lvgl_async.queue == NULL || kct_lvgl_async.complete == NULL ||
-        xTaskCreate(kct_lvgl_system_flush_worker, "kct_lvgl_flush", 4096u,
-            NULL, 5u, NULL) != pdPASS) {
+        xTaskCreatePinnedToCore(kct_lvgl_system_flush_worker, "kct_lvgl_flush", 4096u,
+            NULL, 5u, NULL,
+            kct_task_configuration_resolve_core(KCT_LVGL_FLUSH_TASK_CORE)) != pdPASS) {
         if(kct_lvgl_async.queue != NULL) vQueueDelete(kct_lvgl_async.queue);
         if(kct_lvgl_async.complete != NULL) {
             vSemaphoreDelete(kct_lvgl_async.complete);

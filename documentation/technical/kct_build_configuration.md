@@ -19,6 +19,36 @@ All examples include `cmake/kct_build_configuration.cmake` before the ESP-IDF
 after `project()`. Standalone applications using the framework's components may
 use the same arrangement; the components themselves do not impose a build mode.
 
+## FreeRTOS worker affinity
+
+The existing scheduler-managed affinity remains the default for all workers. On dual-core
+ESP32 and ESP32-S3 builds, applications can choose the core for independent worker tasks:
+
+| CMake setting | Affected worker | Default |
+| --- | --- | --- |
+| `KCT_LVGL_FLUSH_TASK_CORE` | Serial display fallback flush worker | `any` |
+| `KCT_AUDIO_WRITER_TASK_CORE` | Audio demonstration PCM writer | `any` |
+| `KCT_MOTION_WORKER_TASK_CORE` | Simulated motion demonstration | `any` |
+
+Each accepts `any`, `0` or `1`. A core-1 request on a single-core build falls back to
+scheduler-managed affinity. Priorities, stack sizes and ownership rules are unchanged.
+For example, with the application owner on core 0, try:
+
+```sh
+idf.py -DKCT_LVGL_ASYNC_FLUSH=ON -DKCT_LVGL_FLUSH_TASK_CORE=1 build
+idf.py -DKCT_AUDIO_WRITER_TASK_CORE=1 build
+idf.py -DKCT_MOTION_WORKER_TASK_CORE=1 build
+```
+
+The native serial LVGL path has no flush worker, so its affinity setting applies only to
+worker fallback. The motion demo publishes its latest visual snapshot with a one-element
+FreeRTOS overwrite queue; it does not discard motion-control updates.
+
+Verify the application owner core and interrupt/task placement before choosing affinity.
+Compare frame rate, flush latency, PCM stalls, idle time per core and stack high-water marks
+against `any`. Pinning may reduce migration or contention but can also overload a core.
+USB and hardware motion interrupt placement are not changed by these switches.
+
 ## Build modes
 
 | Setting | Debug (default) | Release |

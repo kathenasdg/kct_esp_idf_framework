@@ -9,6 +9,7 @@
 ///
 
 #include "kct_resource_configuration.h"
+#include "kct_task_configuration.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -77,9 +78,9 @@ static esp_err_t start_writer(kct_audio_test_pcm_output *output)
         return ESP_OK;
     }
     // The pool owns the PCM payload, not the writer task stack.
-    if(xTaskCreate(writer_task, "kct_audio_pcm",
-        KCT_AUDIO_WRITER_STACK_BYTES, output, 5u,
-        &output->writer) != pdPASS) {
+    if(xTaskCreatePinnedToCore(writer_task, "kct_audio_pcm",
+        KCT_AUDIO_WRITER_STACK_BYTES, output, 5u, &output->writer,
+        kct_task_configuration_resolve_core(KCT_AUDIO_WRITER_TASK_CORE)) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
     output->started = true;

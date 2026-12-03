@@ -25,6 +25,12 @@
 static size_t peak_queue_depth;
 static bool fail_next_queue;
 static bool fail_next_task;
+static int last_task_core = -1;
+
+int kct_rtos_mock_last_task_core(void)
+{
+    return last_task_core;
+}
 
 size_t kct_audio_mock_peak_queue_depth(void)
 {
@@ -128,6 +134,18 @@ int xQueueSend(QueueHandle_t queue, const void *item, TickType_t ticks)
     if(queue->capacity == 4u && queue->count > peak_queue_depth) {
         peak_queue_depth = queue->count;
     }
+    (void)pthread_cond_signal(&queue->available);
+    (void)pthread_mutex_unlock(&queue->lock);
+    return pdTRUE;
+}
+
+int xQueueOverwrite(QueueHandle_t queue, const void *item)
+{
+    if(queue == NULL || item == NULL || queue->capacity != 1u) return pdFALSE;
+    (void)pthread_mutex_lock(&queue->lock);
+    memcpy(queue->items, item, queue->item_size);
+    queue->first = 0u;
+    queue->count = 1u;
     (void)pthread_cond_signal(&queue->available);
     (void)pthread_mutex_unlock(&queue->lock);
     return pdTRUE;
@@ -261,6 +279,17 @@ int xTaskCreate(void (*function)(void *), const char *name,
         *handle = &task;
     }
     return pdPASS;
+}
+
+int xTaskCreatePinnedToCore(void (*function)(void *), const char *name,
+    uint32_t stack_depth, void *parameter, unsigned int priority,
+    TaskHandle_t *handle, int core)
+{
+    if(core != tskNO_AFFINITY && (core < 0 || core >= configNUMBER_OF_CORES)) {
+        return pdFALSE;
+    }
+    last_task_core = core;
+    return xTaskCreate(function, name, stack_depth, parameter, priority, handle);
 }
 
 void vTaskDelete(TaskHandle_t handle)

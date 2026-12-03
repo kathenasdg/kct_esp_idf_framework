@@ -75,6 +75,33 @@ if [[ "${KCT_TEST_SANITIZE:-0}" == "1" ]]; then
 fi
 mock_include="$root_dir/framework_tests/host_mock/include"
 
+# Exercise scheduler-managed and explicit affinity on one- and two-core configurations.
+for core_count in 1 2; do
+    for affinity in any 0 1; do
+        task_config="$build_dir/task_${core_count}_${affinity}"
+        cmake -DKCT_RESOURCE_OUTPUT="$task_config" \
+            -DKCT_LVGL_FLUSH_TASK_CORE="$affinity" \
+            -DKCT_AUDIO_WRITER_TASK_CORE="$affinity" \
+            -DKCT_MOTION_WORKER_TASK_CORE="$affinity" \
+            -P "$root_dir/framework_tests/host_mock/generate_resource_configuration.cmake"
+        expected="$affinity"
+        if [[ "$affinity" == "any" ]]; then expected=-1; fi
+        "$compiler" -I"$task_config" "${compiler_flags[@]}" -pthread \
+            -DconfigNUMBER_OF_CORES="$core_count" -I"$mock_include" \
+            "$root_dir/framework_tests/host_mock/test_task_configuration.c" \
+            "$root_dir/framework_tests/host_mock/audio_pcm_rtos_mock.c" \
+            -o "$task_config/test"
+        "$task_config/test" "$expected" "$expected" "$expected"
+    done
+done
+if cmake -DKCT_RESOURCE_OUTPUT="$build_dir/invalid_task_core" \
+    -DKCT_LVGL_FLUSH_TASK_CORE=2 \
+    -P "$root_dir/framework_tests/host_mock/generate_resource_configuration.cmake" \
+    > /dev/null 2>&1; then
+    printf "Invalid worker affinity was accepted.\n" >&2
+    exit 1
+fi
+
 printf "%b[1/15] Version metadata (%s)%b\n" "${yellow_text}" "$compiler" "${end_colour_text}"
 "$compiler" "${compiler_flags[@]}" \
     -I"$root_dir" \
@@ -171,6 +198,13 @@ done
     "$root_dir/framework_tests/host_mock/test_cnc_rmt.c" \
     "$root_dir/components/kct_motor_and_cnc_shields/src/kct_cnc_motion_rmt.c" \
     -o "$build_dir/cnc_rmt_test"
+"$compiler" "${compiler_flags[@]}" -Wno-pedantic \
+    -I"$mock_include" \
+    -I"$root_dir/components/kct_motor_and_cnc_shields/include" \
+    "$root_dir/framework_tests/host_mock/test_cnc_rmt_multi.c" \
+    "$root_dir/components/kct_motor_and_cnc_shields/src/kct_cnc_motion_rmt_multi.c" \
+    -o "$build_dir/cnc_rmt_multi_test"
+"$build_dir/cnc_rmt_multi_test"
 "$build_dir/cnc_rmt_test"
 
 # Compile the standalone motor example with strict overflow diagnostics.

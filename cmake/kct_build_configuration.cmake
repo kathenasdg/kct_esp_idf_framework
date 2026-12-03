@@ -110,6 +110,15 @@ if(NOT KCT_AUDIO_WRITER_STACK_BYTES MATCHES "^[0-9]+$" OR
     message(FATAL_ERROR "PCM writer stack must be at least 4096 bytes")
 endif()
 
+# Optional worker affinity; keep the SMP scheduler's existing default unless selected.
+foreach(_kct_worker IN ITEMS LVGL_FLUSH AUDIO_WRITER MOTION_WORKER)
+    set(KCT_${_kct_worker}_TASK_CORE "any" CACHE STRING "Worker core: any, 0 or 1")
+    set_property(CACHE KCT_${_kct_worker}_TASK_CORE PROPERTY STRINGS any 0 1)
+    if(NOT KCT_${_kct_worker}_TASK_CORE MATCHES "^(any|0|1)$")
+        message(FATAL_ERROR "KCT_${_kct_worker}_TASK_CORE must be any, 0 or 1")
+    endif()
+endforeach()
+
 # Resource summary mirrors the generated enum constants.
 # Component-specific source selection remains in their CMakeLists.txt.
 if(KCT_PERFORMANCE_PROFILE STREQUAL "low_memory")
@@ -169,7 +178,8 @@ foreach(_kct_option IN ITEMS
     KCT_DISPLAY_NATIVE_ASYNC KCT_QSPI_BUFFER_COUNT KCT_LVGL_ASYNC_FLUSH
     KCT_ENABLE_WIRELESS_CHECKS KCT_ENABLE_EXECUTION_PROFILING
     KCT_DEVICE_CONFIGURATION_DEVICE KCT_MCU_CONTROLLER_BOARDS_DEVICE
-    KCT_DEVICE_CONFIGURATION_HOST_CC KCT_AUDIO_WRITER_STACK_BYTES)
+    KCT_DEVICE_CONFIGURATION_HOST_CC KCT_AUDIO_WRITER_STACK_BYTES
+    KCT_LVGL_FLUSH_TASK_CORE KCT_AUDIO_WRITER_TASK_CORE KCT_MOTION_WORKER_TASK_CORE)
     message(STATUS "  ${_kct_option}=${${_kct_option}}")
 endforeach()
 message(STATUS "  SPI/QSPI chunk target: ${_kct_chunk} bytes")

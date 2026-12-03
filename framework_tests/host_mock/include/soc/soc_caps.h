@@ -14,5 +14,6 @@
 
 #define SOC_SPI_PERIPH_NUM 3
 #define SOC_LCD_RGB_SUPPORTED 1
+#define SOC_RMT_MEM_WORDS_PER_CHANNEL 48
 
 // End of file.

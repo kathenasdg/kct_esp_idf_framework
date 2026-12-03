@@ -20,6 +20,13 @@ enum { KCT_MOCK_FREERTOS_INCLUDED = 1 };
 /// @brief FreeRTOS Boolean true value, represented without a global variable.
 enum { pdTRUE = 1, pdFALSE = 0, pdPASS = 1 };
 
+// Allow the same affinity tests to represent dual-core and single-core builds.
+#ifndef configNUMBER_OF_CORES
+#define configNUMBER_OF_CORES 2
+#endif
+
+enum { tskNO_AFFINITY = 2147483647 };
+
 // The host mock uses a one-millisecond scheduler tick.
 enum { portTICK_PERIOD_MS = 1 };
 

@@ -86,6 +86,12 @@ esp_err_t kct_lvgl_system_set_touch_interrupt_aware(kct_lvgl_system *ui,
 /// @param next_delay_milliseconds Optional next polling delay, clamped to 1-20 ms.
 esp_err_t kct_lvgl_system_process(kct_lvgl_system *ui, uint32_t *next_delay_milliseconds);
 
+/// @brief Process LVGL and return its next timer deadline, up to 1000 ms without touch.
+/// @details Touch displays retain the 20 ms polling cap. Call only from the LVGL owner.
+/// Use the event API to wait for a deadline or an external notification.
+esp_err_t kct_lvgl_system_process_deadline(kct_lvgl_system *ui,
+    uint32_t *next_delay_milliseconds);
+
 /// @brief Remove LVGL input and display before releasing the hardware.
 esp_err_t kct_lvgl_system_deinitialize(kct_lvgl_system *ui);
 

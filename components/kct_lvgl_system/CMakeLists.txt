@@ -15,6 +15,7 @@ endif()
 idf_component_register(
     SRCS
         "src/kct_lvgl_system.c"
+        "src/kct_lvgl_system_events.c"
         ${_kct_flush_source}
     INCLUDE_DIRS
         "include"

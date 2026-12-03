@@ -35,6 +35,20 @@ void vTaskDelayUntil(TickType_t *last_wake, TickType_t ticks);
 int xTaskCreate(void (*function)(void *), const char *name,
     uint32_t stack_depth, void *parameter, unsigned int priority,
     TaskHandle_t *handle);
+int xTaskCreatePinnedToCore(void (*function)(void *), const char *name,
+    uint32_t stack_depth, void *parameter, unsigned int priority,
+    TaskHandle_t *handle, int core);
 void vTaskDelete(TaskHandle_t handle);
+
+typedef unsigned int UBaseType_t;
+typedef uint32_t configRUN_TIME_COUNTER_TYPE;
+typedef struct {
+    TaskHandle_t xHandle;
+    configRUN_TIME_COUNTER_TYPE ulRunTimeCounter;
+} TaskStatus_t;
+UBaseType_t uxTaskGetNumberOfTasks(void);
+UBaseType_t uxTaskGetSystemState(TaskStatus_t *tasks, UBaseType_t capacity,
+    configRUN_TIME_COUNTER_TYPE *total);
+TaskHandle_t xTaskGetIdleTaskHandleForCore(int core);
 
 // End of file.

@@ -81,6 +81,13 @@ else()
         "src/kct_esp_microcontrollers_performance_counter_disabled.c")
 endif()
 
+# Runtime statistics are a Kconfig feature, not available in every target build.
+if(CONFIG_FREERTOS_USE_TRACE_FACILITY AND CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS)
+    list(APPEND _kct_sources "src/kct_esp_microcontrollers_cpu_diagnostics.c")
+else()
+    list(APPEND _kct_sources "src/kct_esp_microcontrollers_cpu_diagnostics_disabled.c")
+endif()
+
 idf_component_register(
     SRCS ${_kct_sources}
     INCLUDE_DIRS "include"

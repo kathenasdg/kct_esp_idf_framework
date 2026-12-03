@@ -16,6 +16,7 @@
 #include <string.h>
 
 #include "audio_wav.h"
+#include "kct_task_configuration.h"
 
 // The stub records what was sent to I2S. It can mimic a short successful
 // write, a timeout, or a badly aligned DMA transfer for negative testing.
@@ -31,6 +32,7 @@ static const uint8_t *expected_pcm;
 size_t kct_audio_mock_peak_queue_depth(void);
 void kct_audio_mock_fail_next_queue_create(void);
 void kct_audio_mock_fail_next_task_create(void);
+int kct_rtos_mock_last_task_core(void);
 
 /// @brief Simulate the public audio interface without an ESP32 connected.
 esp_err_t kct_audio_controllers_write(kct_audio_controllers *controller,
@@ -114,6 +116,8 @@ int main(int argc, char **argv)
     assert(call_count > 1u);
     // The writer must not start until four 4096-byte blocks are prefetched.
     assert(kct_audio_mock_peak_queue_depth() == 4u);
+    assert(kct_rtos_mock_last_task_core() ==
+        kct_task_configuration_resolve_core(KCT_AUDIO_WRITER_TASK_CORE));
 
     reset_writes(file + 44u);
     partial_writes = true;

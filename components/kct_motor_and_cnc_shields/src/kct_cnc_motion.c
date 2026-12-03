@@ -96,6 +96,10 @@ esp_err_t kct_cnc_motion_deinitialize(kct_cnc_motion *motion)
     }
 
     esp_err_t result = kct_cnc_motion_latch_fault(motion);
+    if(result == ESP_OK && motion->hardware_cleanup_failed) {
+        // Do not forget a hardware resource that may still own STEP outputs.
+        return ESP_ERR_INVALID_STATE;
+    }
     if(result == ESP_OK) {
         *motion = (kct_cnc_motion){0};
     }
@@ -138,7 +142,7 @@ esp_err_t kct_cnc_motion_set_direction(kct_cnc_motion *motion,
 esp_err_t kct_cnc_motion_arm(kct_cnc_motion *motion)
 {
     if(motion == NULL || motion->shield == NULL || motion->fault_latched ||
-        motion->armed) {
+        motion->hardware_cleanup_failed || motion->armed) {
         return ESP_ERR_INVALID_STATE;
     }
 
@@ -237,7 +241,8 @@ esp_err_t kct_cnc_motion_emergency_stop(kct_cnc_motion *motion)
 
 esp_err_t kct_cnc_motion_clear_fault(kct_cnc_motion *motion)
 {
-    if(motion == NULL || motion->shield == NULL || motion->armed) {
+    if(motion == NULL || motion->shield == NULL || motion->armed ||
+        motion->hardware_cleanup_failed) {
         return ESP_ERR_INVALID_STATE;
     }
 

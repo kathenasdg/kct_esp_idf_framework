@@ -17,7 +17,9 @@
 #include "kct_cnc_shield.h"
 
 /// @brief Lightweight caller-owned software motion interlock.
-/// @note This is not a certified safety system or a pulse-train planner.
+/// @note One task owns all motion and shield operations. Do not call from another task
+/// or ISR during a move; use independent hardware for emergency motor-power isolation.
+/// This is not a certified safety system or a pulse-train planner.
 /// External emergency-stop circuitry must cut motor power independently.
 typedef struct {
     kct_cnc_shield *shield; ///< Borrowed shield; must outlive this object.
@@ -25,6 +27,7 @@ typedef struct {
     bool direction_selected[4]; ///< True when an axis has a known direction.
     bool fault_latched; ///< Requires explicit acknowledgement to clear.
     bool armed; ///< Motor drivers have been explicitly enabled.
+    bool hardware_cleanup_failed; ///< RMT teardown failed; reboot required before reuse.
 } kct_cnc_motion;
 
 /// @brief Bind an initialised shield and ensure its motors are disabled.
@@ -89,5 +92,22 @@ esp_err_t kct_cnc_motion_run_line_xy(kct_cnc_motion *motion,
 /// @warning An independent physical emergency-stop circuit remains essential.
 esp_err_t kct_cnc_motion_run_hardware_steps(kct_cnc_motion *motion,
     kct_cnc_axis axis, size_t steps, uint32_t period_microseconds);
+
+/// @brief Run a synchronized hardware-timed straight move on X, Y, Z and A.
+/// @param motion Armed interlock owned exclusively by the calling task.
+/// @param signed_steps Four signed step counts in axis enum order; zero omits an axis.
+/// @param starting_period_microseconds Initial whole RMT period (high plus low).
+/// @param running_period_microseconds Shortest whole period; must exceed pulse high time.
+/// @param ramp_steps Symmetric ramp length in coordination ticks; zero uses starting period.
+/// @details Requires at least two nonzero axes and hardware RMT TX synchronization.
+/// Maximum 10,000 coordination ticks. Every moving axis is checked before each tick;
+/// at most one pulse per axis is outstanding. The CPU blocks on RMT completion, rather
+/// than spinning on a software pulse delay. Scheduling gaps can extend actual periods.
+/// No automatic software replay is attempted on any error, even on unsupported targets.
+/// @warning A failed move can have partially advanced position. Re-home before retrying.
+/// Use a hardwired emergency stop. RMT teardown failure requires a reboot before reuse.
+esp_err_t kct_cnc_motion_run_hardware_line(kct_cnc_motion *motion,
+    const int32_t signed_steps[4], uint32_t starting_period_microseconds,
+    uint32_t running_period_microseconds, size_t ramp_steps);
 
 // End of file.
