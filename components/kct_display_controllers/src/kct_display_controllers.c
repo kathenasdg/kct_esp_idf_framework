@@ -24,7 +24,7 @@
 
 /// @brief Acquire the display's recursive task-level mutex, including nested
 /// draw calls.
-static esp_err_t kct_display_controllers_lock(kct_display_controllers *display)
+static esp_err_t kct_display_controllers_lock_raw(kct_display_controllers *display)
 {
     if(display == NULL || display->transaction_mutex == NULL) {
         return ESP_ERR_INVALID_STATE;
@@ -32,6 +32,16 @@ static esp_err_t kct_display_controllers_lock(kct_display_controllers *display)
 
     return xSemaphoreTakeRecursive(display->transaction_mutex, portMAX_DELAY)
         == pdTRUE ? ESP_OK : ESP_ERR_TIMEOUT;
+}
+
+static esp_err_t kct_display_controllers_lock(kct_display_controllers *display)
+{
+    esp_err_t result = kct_display_controllers_lock_raw(display);
+    if(result == ESP_OK && display->async_transfer != NULL) {
+        xSemaphoreGiveRecursive(display->transaction_mutex);
+        return ESP_ERR_INVALID_STATE;
+    }
+    return result;
 }
 
 /// @brief Release the display transaction mutex and return the operation's
@@ -858,6 +868,80 @@ esp_err_t kct_display_controllers_draw_rgb565(
     }
 
     return kct_display_controllers_unlock(display, result);
+}
+
+esp_err_t kct_display_controllers_transfer_submit(kct_display_controllers *display,
+    uint16_t x_start, uint16_t y_start, uint16_t x_end, uint16_t y_end,
+    const uint8_t *wire_pixels, size_t wire_bytes, kct_display_controllers_transfer *transfer)
+{
+    if(display == NULL || !display->initialized) return ESP_ERR_INVALID_STATE;
+    esp_err_t result = kct_display_controllers_lock(display);
+    if(result != ESP_OK) return result;
+    const bool qspi = display->configuration.bus == KCT_DISPLAY_CONTROLLERS_BUS_QSPI;
+    if(!qspi && display->configuration.bus != KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI) {
+        return kct_display_controllers_unlock(display, ESP_ERR_NOT_SUPPORTED);
+    }
+    if(transfer == NULL || wire_pixels == NULL || x_start > x_end || y_start > y_end ||
+        x_end >= display->active_width_pixels || y_end >= display->active_height_pixels) {
+        return kct_display_controllers_unlock(display, ESP_ERR_INVALID_ARG);
+    }
+    size_t count;
+    size_t bytes;
+    if(__builtin_mul_overflow((size_t)x_end - x_start + 1u,
+        (size_t)y_end - y_start + 1u, &count) ||
+        __builtin_mul_overflow(count, (size_t)2u, &bytes) || bytes != wire_bytes) {
+        return kct_display_controllers_unlock(display, ESP_ERR_INVALID_SIZE);
+    }
+    result = qspi ?
+        kct_display_controllers_qspi_async_validate(display, wire_pixels, wire_bytes) :
+        kct_display_controllers_spi_async_validate(display, wire_pixels, wire_bytes);
+    if(result == ESP_OK) {
+        // Invalidate the raw-data stream before changing the address window.
+        display->qspi_command_issued = false;
+        result = kct_display_controllers_set_address_window_locked(display,
+            x_start, y_start, x_end, y_end);
+    }
+    if(result == ESP_OK) {
+        result = kct_display_controllers_write_command_locked(display, 0x2Cu);
+        display->qspi_command_issued = false;
+    }
+    if(result == ESP_OK) {
+        result = qspi ?
+            kct_display_controllers_qspi_async_submit(display, wire_pixels, wire_bytes, transfer) :
+            kct_display_controllers_spi_async_submit(display, wire_pixels, wire_bytes, transfer);
+    }
+    return kct_display_controllers_unlock(display, result);
+}
+
+esp_err_t kct_display_controllers_transfer_wait(kct_display_controllers *display,
+    TickType_t timeout_ticks)
+{
+    esp_err_t result = kct_display_controllers_lock_raw(display);
+    if(result != ESP_OK) return result;
+    if(display->async_transfer == NULL) {
+        result = ESP_ERR_INVALID_STATE;
+    } else if(display->configuration.bus == KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI) {
+        result = kct_display_controllers_spi_async_wait(display, timeout_ticks);
+    } else {
+        result = kct_display_controllers_qspi_async_wait(display, timeout_ticks);
+    }
+    return kct_display_controllers_unlock(display, result);
+}
+
+esp_err_t kct_display_controllers_transfer_cancel(kct_display_controllers *display,
+    TickType_t timeout_ticks)
+{
+    return kct_display_controllers_transfer_wait(display, timeout_ticks);
+}
+
+esp_err_t kct_display_controllers_transfer_is_pending(kct_display_controllers *display,
+    bool *pending)
+{
+    if(pending == NULL) return ESP_ERR_INVALID_ARG;
+    esp_err_t result = kct_display_controllers_lock_raw(display);
+    if(result != ESP_OK) return result;
+    *pending = display->async_transfer != NULL;
+    return kct_display_controllers_unlock(display, ESP_OK);
 }
 
 // End of file.

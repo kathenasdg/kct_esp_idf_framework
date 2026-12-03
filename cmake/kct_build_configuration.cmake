@@ -56,13 +56,13 @@ if(NOT KCT_DISPLAY_BACKENDS IN_LIST _kct_display_choices)
     message(FATAL_ERROR "Invalid KCT_DISPLAY_BACKENDS='${KCT_DISPLAY_BACKENDS}'. Choose ${_kct_display_choices}.")
 endif()
 
-option(KCT_DISPLAY_DIRECT_DMA "Allow aligned panel-order DMA bypass" OFF)
+option(KCT_DISPLAY_NATIVE_ASYNC "Enable native SPI/QSPI asynchronous transfer" OFF)
 set(KCT_QSPI_BUFFER_COUNT "2" CACHE STRING "Persistent QSPI buffers: 1 or 2")
 set_property(CACHE KCT_QSPI_BUFFER_COUNT PROPERTY STRINGS 1 2)
 if(NOT KCT_QSPI_BUFFER_COUNT MATCHES "^[12]$")
     message(FATAL_ERROR "KCT_QSPI_BUFFER_COUNT must be 1 or 2")
 endif()
-option(KCT_LVGL_ASYNC_FLUSH "Enable experimental serial LVGL worker" OFF)
+option(KCT_LVGL_ASYNC_FLUSH "Enable serial LVGL asynchronous flushing" OFF)
 option(KCT_ENABLE_WIRELESS_CHECKS "Include read-only wireless driver readiness checks" ON)
 option(KCT_ENABLE_EXECUTION_PROFILING "Enable optional timing functions" OFF)
 
@@ -166,7 +166,7 @@ message(STATUS "KCT ESP-IDF configuration: ${SDKCONFIG}")
 message(STATUS "KCT configuration summary:")
 foreach(_kct_option IN ITEMS
     KCT_BUILD_TYPE KCT_PERFORMANCE_PROFILE KCT_DISPLAY_BACKENDS
-    KCT_DISPLAY_DIRECT_DMA KCT_QSPI_BUFFER_COUNT KCT_LVGL_ASYNC_FLUSH
+    KCT_DISPLAY_NATIVE_ASYNC KCT_QSPI_BUFFER_COUNT KCT_LVGL_ASYNC_FLUSH
     KCT_ENABLE_WIRELESS_CHECKS KCT_ENABLE_EXECUTION_PROFILING
     KCT_DEVICE_CONFIGURATION_DEVICE KCT_MCU_CONTROLLER_BOARDS_DEVICE
     KCT_DEVICE_CONFIGURATION_HOST_CC KCT_AUDIO_WRITER_STACK_BYTES)

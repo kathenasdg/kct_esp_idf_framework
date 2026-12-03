@@ -29,10 +29,10 @@ function(kct_generate_resource_configuration output_directory)
     else()
         message(FATAL_ERROR "Invalid KCT_PERFORMANCE_PROFILE")
     endif()
-    if(KCT_DISPLAY_DIRECT_DMA)
-        set(direct 1)
+    if(KCT_DISPLAY_NATIVE_ASYNC)
+        set(native_async 1)
     else()
-        set(direct 0)
+        set(native_async 0)
     endif()
     if(KCT_LVGL_ASYNC_FLUSH)
         set(async 1)
@@ -61,7 +61,7 @@ function(kct_generate_resource_configuration output_directory)
 enum {
     KCT_SPI_CHUNK_BYTES = @chunk@,
     KCT_SPI_REUSE_BUFFER = @reuse@,
-    KCT_DISPLAY_DIRECT_DMA = @direct@,
+    KCT_DISPLAY_NATIVE_ASYNC = @native_async@,
     KCT_QSPI_BUFFER_COUNT = @KCT_QSPI_BUFFER_COUNT@,
     KCT_QSPI_CONFIGURED_CHUNK_BYTES = @chunk@,
     KCT_LVGL_BUFFER_BYTES = @lvgl@,

@@ -61,4 +61,26 @@ esp_err_t kct_display_controllers_spi_write_rgb565(
     return ESP_ERR_NOT_SUPPORTED;
 }
 
+esp_err_t kct_display_controllers_spi_async_validate(
+    kct_display_controllers *display __attribute__((unused)),
+    const uint8_t *wire_pixels __attribute__((unused)), size_t wire_bytes __attribute__((unused)))
+{
+    return ESP_ERR_NOT_SUPPORTED;
+}
+
+esp_err_t kct_display_controllers_spi_async_submit(
+    kct_display_controllers *display __attribute__((unused)),
+    const uint8_t *wire_pixels __attribute__((unused)), size_t wire_bytes __attribute__((unused)),
+    kct_display_controllers_transfer *transfer __attribute__((unused)))
+{
+    return ESP_ERR_NOT_SUPPORTED;
+}
+
+esp_err_t kct_display_controllers_spi_async_wait(
+    kct_display_controllers *display __attribute__((unused)),
+    TickType_t timeout_ticks __attribute__((unused)))
+{
+    return ESP_ERR_NOT_SUPPORTED;
+}
+
 // End of file.

@@ -147,6 +147,69 @@ The available choices are `all` (the default), `qspi`, `spi`, `rgb` and
 or selects a display manually. The smaller choices return a clear error if
 you try to use an excluded display transport.
 
+### Native SPI and QSPI transfers
+
+Enable the native asynchronous display API explicitly:
+
+```sh
+idf.py -DKCT_DISPLAY_NATIVE_ASYNC=ON build
+```
+
+The default is OFF. The NV3041A and CO5300 QSPI backends and ST7796S hardware SPI support this API.
+Existing synchronous drawing functions remain available and use transport staging buffers
+for DMA payloads.
+
+The API queues one rectangle, with synchronous address-window setup and an interrupt-driven
+pixel transfer. The caller supplies a stable `kct_display_controllers_transfer` descriptor
+and a tightly packed, panel-order (high byte first) RGB565 buffer. The buffer must be
+DMA-capable and four-byte aligned; the payload length must be a multiple of four and at most
+512, 2048 or 8192 bytes for the low-memory, balanced or performance resource profile.
+The driver may enforce additional alignment requirements. No byte swapping or staging copy
+is performed by the framework. The driver rejects unsuitable buffers instead of copying them.
+
+Example (task context, with an initialized SPI or QSPI display and DMA-capable pixel buffer):
+
+```c
+kct_display_controllers_transfer transfer = {0};
+esp_err_t result = kct_display_controllers_transfer_submit(display,
+    0u, 0u, 1u, 1u, dma_pixels, 8u, &transfer);
+if(result == ESP_OK) {
+    result = kct_display_controllers_transfer_wait(display, portMAX_DELAY);
+}
+```
+
+The owner must not release or modify the descriptor or pixels until collection succeeds.
+A zero-tick wait polls; a timeout leaves ownership outstanding and must be followed by another
+wait. Cancel drains the transfer rather than aborting hardware or reversing the display update.
+Other mutating public display operations, including deinitialization, reject pending transfers.
+Serialize submit/wait/cancel at the application level; do not share the descriptor across devices.
+For unsupported buffers or larger rectangles use the existing synchronous RGB565 drawing API
+with native-order pixels. LVGL integration additionally requires its asynchronous option.
+
+### Native LVGL serial flushing
+
+Enable both options to use native asynchronous transfers from two LVGL partial draw buffers:
+
+```sh
+idf.py -DKCT_DISPLAY_NATIVE_ASYNC=ON -DKCT_LVGL_ASYNC_FLUSH=ON build
+```
+
+Both options default to OFF. The native path uses two internal DMA-capable buffers, capped
+to whole rows within one transport chunk (including when explicit buffer rows are requested).
+If two suitable buffers cannot be allocated, or a full row cannot fit, the existing worker
+path remains available. Unsupported rectangles and rejected DMA admissions use synchronous
+drawing. Native RGB framebuffer rendering is unchanged.
+
+LVGL's owner swaps RGB565 bytes in place before submitting and restores host order after
+collecting completion. The native path has no separate worker stack, queue or semaphore.
+The final flush is still joined by process(), and teardown drains before freeing memory.
+If collection fails, the owner records the error and retries with a scheduler yield; a
+persistent hardware failure may block processing or teardown rather than release live DMA
+memory. Do not share the display with another logical transfer owner while LVGL is active.
+Smaller buffers can increase address-window overhead; measure throughput and internal heap
+on each target when selecting this mode.
+
+
 Applications that never check Wi-Fi, BLE or ESP-NOW readiness can also leave
 out the optional wireless driver checks:
 

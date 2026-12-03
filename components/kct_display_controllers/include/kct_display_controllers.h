@@ -157,6 +157,12 @@ typedef struct {
     uint8_t qspi_host;
 } kct_display_controllers_configuration;
 
+/// @brief Caller-owned descriptor for one native asynchronous transfer.
+/// @note Do not modify, move or submit this object elsewhere while outstanding.
+typedef struct {
+    spi_transaction_ext_t transaction;
+} kct_display_controllers_transfer;
+
 /// @brief Tracks a display configuration and the GPIO resources currently
 /// captured by it.
 typedef struct {
@@ -168,6 +174,8 @@ typedef struct {
     SemaphoreHandle_t transaction_mutex;
     /// @brief SPI device handle owned by hardware SPI or QSPI.
     spi_device_handle_t qspi_device;
+    /// @brief Borrowed transfer descriptor; non-NULL until collected.
+    kct_display_controllers_transfer *async_transfer;
     /// @brief Mutually exclusive borrowed storage, selected by display bus.
     union {
         /// @brief Optional QSPI DMA scratch buffer (application-owned).
@@ -448,5 +456,31 @@ esp_err_t kct_display_controllers_draw_rgb565(
     kct_display_controllers *display, uint16_t x_start, uint16_t y_start,
     uint16_t x_end, uint16_t y_end, const uint16_t *pixels,
     size_t pixel_capacity);
+
+/// @brief Queue one hardware SPI or QSPI rectangle of already wire-ordered RGB565 bytes.
+/// @details Task context; address-window setup is synchronous. The payload must be in DMA-capable
+/// memory, aligned to four bytes, and its exact length must be a multiple of four and no larger
+/// than the configured transport chunk. The driver may enforce stricter target alignment.
+/// The caller retains the unchanged buffer and transfer descriptor until wait or cancel succeeds.
+/// Other mutating display operations are rejected while pending, including teardown. No implicit
+/// fallback or byte swap.
+/// @note Requires KCT_DISPLAY_NATIVE_ASYNC=ON. Calls must be serialized by the logical owner.
+esp_err_t kct_display_controllers_transfer_submit(kct_display_controllers *display,
+    uint16_t x_start, uint16_t y_start, uint16_t x_end, uint16_t y_end,
+    const uint8_t *wire_pixels, size_t wire_bytes, kct_display_controllers_transfer *transfer);
+
+/// @brief Collect the pending transfer, using a FreeRTOS tick timeout (zero polls).
+/// @details Timeout or other error retains ownership; retry collection. The timeout applies to
+/// the driver wait, not mutex acquisition. ESP_OK releases the borrowed buffer.
+esp_err_t kct_display_controllers_transfer_wait(kct_display_controllers *display,
+    TickType_t timeout_ticks);
+
+/// @brief Drain a pending transfer before abandoning it; does not abort hardware or undo pixels.
+esp_err_t kct_display_controllers_transfer_cancel(kct_display_controllers *display,
+    TickType_t timeout_ticks);
+
+/// @brief Query outstanding ownership, not hardware busy status.
+esp_err_t kct_display_controllers_transfer_is_pending(kct_display_controllers *display,
+    bool *pending);
 
 // End of file.

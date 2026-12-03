@@ -33,7 +33,10 @@ enum {
     SPI_DEVICE_HALFDUPLEX = 4u,
     SPI_TRANS_MODE_QIO = 0x0001u,
     SPI_TRANS_CS_KEEP_ACTIVE = 0x0002u,
-    SPI_TRANS_USE_TXDATA = 0x0004u
+    SPI_TRANS_USE_TXDATA = 0x0004u,
+    SPI_TRANS_VARIABLE_CMD = 0x0008u,
+    SPI_TRANS_VARIABLE_ADDR = 0x0010u,
+    SPI_TRANS_DMA_BUFFER_ALIGN_MANUAL = 0x0020u
 };
 
 /// @brief Only configuration fields and inline payload storage read by the
@@ -53,7 +56,14 @@ typedef struct {
     size_t length;
     const uint8_t *tx_buffer;
     uint8_t tx_data[4];
+    uint16_t cmd;
+    uint64_t addr;
 } spi_transaction_t;
+
+typedef struct {
+    spi_transaction_t base;
+    uint8_t command_bits, address_bits;
+} spi_transaction_ext_t;
 
 /// @brief Model SPI bus/device ownership and frame transmit behaviour.
 /// @details The mock can inject initialization and transaction failures to

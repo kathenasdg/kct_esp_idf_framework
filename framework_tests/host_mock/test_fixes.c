@@ -126,6 +126,7 @@ static size_t adaptive_last_allocation;
 static size_t adaptive_min_allocation = SIZE_MAX;
 static const void *incompatible_dma_buffer;
 static uint16_t spi_pixel_first;
+static const uint8_t *spi_expected_staging_buffer;
 // Four-pin display SPI transfers use one data line and a separate D/C pin.
 static int spi_four_pin;
 static int spi_four_pin_commands;
@@ -319,6 +320,9 @@ esp_err_t spi_device_polling_transmit(spi_device_handle_t h,
         spi_phase = 2;
         return ESP_FAIL;
     }
+    if(spi_expected_staging_buffer != NULL && !(t->flags & SPI_TRANS_USE_TXDATA)) {
+        assert(t->tx_buffer == spi_expected_staging_buffer);
+    }
     if(spi_four_pin) {
         assert((t->flags & SPI_TRANS_MODE_QIO) == 0u);
         assert(t->length > 0u &&
@@ -436,8 +440,25 @@ static size_t spi_mock_digest(const spi_transaction_t *transaction)
 esp_err_t spi_device_queue_trans(spi_device_handle_t handle,
     spi_transaction_t *transaction, uint32_t ticks)
 {
-    assert(handle == &spi_dev && spi_acquired && ticks == portMAX_DELAY);
+    assert(handle == &spi_dev);
     assert(transaction != NULL && transaction->tx_buffer != NULL);
+    if(transaction->flags & SPI_TRANS_VARIABLE_CMD) {
+        const spi_transaction_ext_t *extended = (const spi_transaction_ext_t *)transaction;
+        assert(!spi_acquired && ticks == 0u && !spi_cs_held);
+        assert(extended->command_bits == 8u && extended->address_bits == 24u);
+        assert(transaction->cmd == 0x32u);
+        assert(transaction->addr == 0x003C00u || transaction->addr == 0x002C00u);
+        assert(transaction->flags == (SPI_TRANS_MODE_QIO | SPI_TRANS_VARIABLE_CMD |
+            SPI_TRANS_VARIABLE_ADDR | SPI_TRANS_DMA_BUFFER_ALIGN_MANUAL));
+        assert(transaction->length <= (size_t)spi_bus_last.max_transfer_sz * 8u);
+    } else if(spi_four_pin) {
+        assert(!spi_acquired && ticks == 0u && !spi_cs_held);
+        assert(gpio_levels[5] == 1 && spi_four_pin_last_command == 0x2Cu);
+        assert(transaction->flags == SPI_TRANS_DMA_BUFFER_ALIGN_MANUAL);
+        assert(transaction->length <= (size_t)spi_bus_last.max_transfer_sz * 8u);
+    } else {
+        assert(spi_acquired && ticks == portMAX_DELAY);
+    }
     assert(spi_pending_count < 2u);
     spi_queue_calls++;
     if(spi_queue_failure_on_call == spi_queue_calls) {
@@ -457,14 +478,35 @@ esp_err_t spi_device_queue_trans(spi_device_handle_t handle,
 esp_err_t spi_device_get_trans_result(spi_device_handle_t handle,
     spi_transaction_t **transaction, uint32_t ticks)
 {
-    assert(handle == &spi_dev && spi_acquired && ticks == portMAX_DELAY);
+    assert(handle == &spi_dev);
     assert(transaction != NULL && spi_pending_count > 0u);
     const size_t slot = spi_pending_first;
     spi_transaction_t *finished = spi_pending[slot];
+    const bool native = spi_four_pin || (finished->flags & SPI_TRANS_VARIABLE_CMD) != 0u;
+    if(native) {
+        assert(!spi_acquired);
+        if(ticks == 0u) return ESP_ERR_TIMEOUT;
+    } else {
+        assert(spi_acquired && ticks == portMAX_DELAY);
+    }
     assert(spi_pending_digest[slot] == spi_mock_digest(finished));
     spi_pending_count--;
     spi_pending_first = (spi_pending_first + 1u) % 2u;
     *transaction = finished;
+    if(spi_four_pin) {
+        assert(gpio_levels[5] == 1 && !spi_cs_held);
+        const size_t bytes = finished->length / 8u;
+        spi_four_pin_pixel_bytes += (int)bytes;
+        if(bytes >= sizeof(spi_four_pin_last_pixels)) {
+            memcpy(spi_four_pin_last_pixels, finished->tx_buffer,
+                sizeof(spi_four_pin_last_pixels));
+        }
+        return ESP_OK;
+    }
+    if(native) {
+        spi_pixel_bytes += finished->length / 8u;
+        return ESP_OK;
+    }
     return spi_device_polling_transmit(handle, finished);
 }
 
@@ -614,6 +656,7 @@ static void reset_mocks(void) {
     spi_cs_keep_count = 0;
     spi_pixel_frames = 0;
     spi_pixel_first = 0;
+    spi_expected_staging_buffer = NULL;
     spi_memory_commands = 0;
     spi_last_inversion = -1;
     assert(st_framebuffer == NULL);
@@ -1346,6 +1389,16 @@ static void test_qspi(void) {
     assert(kct_display_controllers_write_pixel(&d, 31, 31, 0x07E0u) == ESP_OK);
     assert(spi_pixel_first == 0x07E0u);
     assert(spi_memory_commands == 6);
+    spi_check_color = 0;
+    // Aligned wire-order input still uses the synchronous staging buffer.
+    _Alignas(4) const uint8_t wire_pixels[8] = {0x12, 0x34, 0x12, 0x34,
+        0x12, 0x34, 0x12, 0x34};
+    spi_expected_staging_buffer = reusable_dma;
+    spi_check_color = 1;
+    spi_expected_color = 0x1234u;
+    assert(kct_display_controllers_qspi_write_data(&d, wire_pixels,
+        sizeof(wire_pixels)) == ESP_OK);
+    spi_expected_staging_buffer = NULL;
     spi_check_color = 0;
     // Removing borrowed scratch restores reusable DMA buffers by default.
     assert(kct_display_controllers_set_qspi_scratch_buffer(&d,
@@ -2108,6 +2161,14 @@ static void test_four_pin_spi(void)
     const uint8_t expected_wire[8] = {0xF8, 0, 0x07, 0xE0,
         0, 0x1F, 0xFF, 0xFF};
     assert(memcmp(spi_four_pin_last_pixels, expected_wire, 8u) == 0);
+    _Alignas(4) const uint8_t wire_pixels[8] = {0xF8, 0, 0x07, 0xE0,
+        0, 0x1F, 0xFF, 0xFF};
+    assert(display.qspi_dma_buffers[0] != NULL);
+    spi_expected_staging_buffer = display.qspi_dma_buffers[0];
+    assert(kct_display_controllers_spi_write_data(&display, wire_pixels,
+        sizeof(wire_pixels)) == ESP_OK);
+    spi_expected_staging_buffer = NULL;
+    assert(memcmp(spi_four_pin_last_pixels, wire_pixels, sizeof(wire_pixels)) == 0);
     assert(kct_display_controllers_deinitialize(&display) == ESP_OK);
     assert(!spi_bus_owned && !spi_device_owned);
 
@@ -2155,7 +2216,135 @@ static void test_four_pin_spi(void)
 // The order below keeps hardware fixtures independent via reset_mocks().
 /// @details Reset shared state between controller families to keep framing and
 /// allocation failures local.
+static void test_qspi_native_async(void)
+{
+    reset_mocks();
+    kct_display_controllers_configuration c = sample_qspi();
+    kct_display_controllers d = {0};
+    _Alignas(4) uint8_t pixels[8] = {0xF8u, 0u, 0u, 0x1Fu, 0u, 0u, 0u, 0u};
+    assert(kct_display_controllers_initialize(&d, &c) == ESP_OK);
+    kct_display_controllers_transfer transfer = {0};
+    bool pending = true;
+    assert(kct_display_controllers_transfer_is_pending(&d, &pending) == ESP_OK && !pending);
+    if(!KCT_DISPLAY_NATIVE_ASYNC) {
+        assert(kct_display_controllers_transfer_submit(&d, 0, 0, 1, 1, pixels, 8, &transfer) ==
+            ESP_ERR_NOT_SUPPORTED);
+        assert(kct_display_controllers_deinitialize(&d) == ESP_OK);
+        return;
+    }
+    assert(kct_display_controllers_transfer_submit(&d, 0, 0, 1, 1, pixels, 4, &transfer) ==
+        ESP_ERR_INVALID_SIZE);
+    assert(kct_display_controllers_transfer_submit(&d, 0, 0, 1, 0, pixels + 1, 4, &transfer) ==
+        ESP_ERR_INVALID_ARG);
+    incompatible_dma_buffer = pixels;
+    assert(kct_display_controllers_transfer_submit(&d, 0, 0, 1, 1, pixels, 8, &transfer) ==
+        ESP_ERR_INVALID_ARG);
+    incompatible_dma_buffer = NULL;
+    assert(kct_display_controllers_transfer_submit(&d, 0, 0, 0, 0, pixels, 2, &transfer) ==
+        ESP_ERR_INVALID_SIZE);
+    spi_queue_failure_on_call = spi_queue_calls + 1u;
+    assert(kct_display_controllers_transfer_submit(&d, 0, 0, 1, 1, pixels, 8, &transfer) ==
+        ESP_FAIL);
+    assert(d.async_transfer == NULL && !spi_acquired && spi_pending_count == 0u);
+    spi_queue_failure_on_call = 0u;
+    assert(kct_display_controllers_transfer_submit(&d, 0, 0, 1, 1, pixels, 8, &transfer) ==
+        ESP_OK);
+    assert(spi_pending_count == 1u && !spi_acquired);
+    assert(transfer.transaction.base.tx_buffer == pixels);
+    assert(transfer.transaction.base.addr == 0x003C00u);
+    assert(kct_display_controllers_set_fast_qspi_transfers(&d, false) == ESP_ERR_INVALID_STATE);
+    assert(kct_display_controllers_transfer_is_pending(&d, &pending) == ESP_OK && pending);
+    assert(kct_display_controllers_transfer_submit(&d, 0, 0, 1, 1, pixels, 8, &transfer) ==
+        ESP_ERR_INVALID_STATE);
+    assert(kct_display_controllers_write_command(&d, 0x2Cu) == ESP_ERR_INVALID_STATE);
+    assert(kct_display_controllers_deinitialize(&d) == ESP_ERR_INVALID_STATE);
+    assert(kct_display_controllers_transfer_wait(&d, 0u) == ESP_ERR_TIMEOUT);
+    assert(kct_display_controllers_transfer_is_pending(&d, &pending) == ESP_OK && pending);
+    assert(kct_display_controllers_transfer_cancel(&d, portMAX_DELAY) == ESP_OK);
+    assert(kct_display_controllers_transfer_is_pending(&d, &pending) == ESP_OK && !pending);
+    assert(spi_pending_count == 0u);
+    assert(kct_display_controllers_write_pixel(&d, 0, 0, 0xF800u) == ESP_OK);
+    assert(kct_display_controllers_deinitialize(&d) == ESP_OK);
+
+    // The CO5300 uses RAMWR rather than the NV3041A continuation command.
+    static const uint8_t pixel_format = 0x55u;
+    static const kct_display_controllers_initialization_command init[] = {
+        {.command = 0x3Au, .data_bytes = &pixel_format, .data_size = 1u}
+    };
+    reset_mocks();
+    c.controller = KCT_DISPLAY_CONTROLLERS_CONTROLLER_CO5300;
+    c.color_inversion_enabled = false;
+    c.initialization_commands = init;
+    c.initialization_command_count = 1u;
+    assert(kct_display_controllers_initialize(&d, &c) == ESP_OK);
+    assert(kct_display_controllers_transfer_submit(&d, 0, 0, 1, 1, pixels, 8, &transfer) ==
+        ESP_OK);
+    assert(transfer.transaction.base.addr == 0x002C00u);
+    assert(kct_display_controllers_transfer_wait(&d, portMAX_DELAY) == ESP_OK);
+    assert(kct_display_controllers_deinitialize(&d) == ESP_OK);
+}
+
+static void test_spi_native_async(void)
+{
+    reset_mocks();
+    kct_display_controllers_configuration configuration = {0};
+    configuration.controller = KCT_DISPLAY_CONTROLLERS_CONTROLLER_ST7796S;
+    configuration.bus = KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI;
+    configuration.chip_select_gpio_number = 17;
+    configuration.clock_gpio_number = 18;
+    configuration.data_gpio_number = 19;
+    configuration.data_command_gpio_number = 5;
+    configuration.reset_gpio_number = GPIO_NUM_NC;
+    configuration.panel_width_pixels = 32u;
+    configuration.panel_height_pixels = 24u;
+    configuration.qspi_clock_frequency_hertz = 12000000u;
+    configuration.qspi_host = 2u;
+    kct_display_controllers display = {0};
+    kct_display_controllers_transfer transfer = {0};
+    _Alignas(4) uint8_t pixels[8] = {0xF8u, 0u, 0u, 0x1Fu, 0u, 0u, 0u, 0u};
+    assert(kct_display_controllers_initialize(&display, &configuration) == ESP_OK);
+    if(!KCT_DISPLAY_NATIVE_ASYNC) {
+        assert(kct_display_controllers_transfer_submit(&display, 0, 0, 1, 1, pixels, 8,
+            &transfer) == ESP_ERR_NOT_SUPPORTED);
+        assert(kct_display_controllers_deinitialize(&display) == ESP_OK);
+        return;
+    }
+    const int commands = spi_four_pin_commands;
+    assert(kct_display_controllers_transfer_submit(&display, 0, 0, 1, 1, pixels, 4,
+        &transfer) == ESP_ERR_INVALID_SIZE);
+    assert(kct_display_controllers_transfer_submit(&display, 0, 0, 1, 0, pixels + 1, 4,
+        &transfer) == ESP_ERR_INVALID_ARG);
+    incompatible_dma_buffer = pixels;
+    assert(kct_display_controllers_transfer_submit(&display, 0, 0, 1, 1, pixels, 8,
+        &transfer) == ESP_ERR_INVALID_ARG);
+    incompatible_dma_buffer = NULL;
+    assert(spi_four_pin_commands == commands);
+    spi_queue_failure_on_call = spi_queue_calls + 1u;
+    assert(kct_display_controllers_transfer_submit(&display, 0, 0, 1, 1, pixels, 8,
+        &transfer) == ESP_FAIL);
+    assert(display.async_transfer == NULL && !spi_acquired && !spi_cs_held);
+    spi_queue_failure_on_call = 0u;
+    const int before = spi_four_pin_pixel_bytes;
+    assert(kct_display_controllers_transfer_submit(&display, 0, 0, 1, 1, pixels, 8,
+        &transfer) == ESP_OK);
+    assert(transfer.transaction.base.tx_buffer == pixels && spi_pending_count == 1u);
+    assert(spi_four_pin_pixel_bytes == before);
+    assert(kct_display_controllers_write_command(&display, 0x2Cu) == ESP_ERR_INVALID_STATE);
+    assert(kct_display_controllers_deinitialize(&display) == ESP_ERR_INVALID_STATE);
+    assert(kct_display_controllers_transfer_wait(&display, 0u) == ESP_ERR_TIMEOUT);
+    bool pending = false;
+    assert(kct_display_controllers_transfer_is_pending(&display, &pending) == ESP_OK && pending);
+    assert(kct_display_controllers_transfer_cancel(&display, portMAX_DELAY) == ESP_OK);
+    assert(spi_four_pin_pixel_bytes == before + 8);
+    assert(memcmp(spi_four_pin_last_pixels, pixels, sizeof(pixels)) == 0);
+    assert(kct_display_controllers_transfer_is_pending(&display, &pending) == ESP_OK && !pending);
+    assert(kct_display_controllers_write_pixel(&display, 0, 0, 0xF800u) == ESP_OK);
+    assert(kct_display_controllers_deinitialize(&display) == ESP_OK);
+}
+
 int main(void) {
+    test_spi_native_async();
+    test_qspi_native_async();
     test_duplicate_gpio();
     test_display_configuration_preflight();
     test_qspi();

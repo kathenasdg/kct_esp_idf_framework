@@ -128,34 +128,40 @@ printf "%b[2/15] Standalone display-controller public header and GPIO API types%
 # Exercise the real display/motor/CNC implementation against deterministic mocks.
 printf "%b[3/15] Display, motor, CNC, and SPI regressions%b\n" \
     "${yellow_text}" "${end_colour_text}"
-"$compiler" "${compiler_flags[@]}" -pthread \
-    -I"$mock_include" \
-    -I"$root_dir/components/kct_display_controllers/include" \
-    -I"$root_dir/components/kct_io_expanders/include" \
-    -I"$root_dir/components/kct_esp_microcontrollers/include" \
-    -I"$root_dir/components/kct_motor_and_cnc_shields/include" \
-    "$root_dir/framework_tests/host_mock/test_fixes.c" \
-    "$root_dir/framework_tests/host_mock/test_expander_stubs.c" \
-    "$root_dir/components/kct_esp_microcontrollers/src/"\
-"kct_esp_microcontrollers_memory_diagnostics.c" \
-    "$root_dir/components/kct_display_controllers/src/kct_display_controllers.c" \
-    "$root_dir/components/kct_display_controllers/src/kct_display_controllers_protocol.c" \
-    "$root_dir/components/kct_display_controllers/src/kct_display_controllers_software_spi.c" \
-    "$root_dir/components/kct_display_controllers/src/kct_display_controllers_chip.c" \
-    "$root_dir/components/kct_display_controllers/src/kct_display_controllers_nv3041a.c" \
-    "$root_dir/components/kct_display_controllers/src/kct_display_controllers_ili6485.c" \
-    "$root_dir/components/kct_display_controllers/src/kct_display_controllers_st7796s.c" \
-    "$root_dir/components/kct_display_controllers/src/kct_display_controllers_co5300.c" \
-    "$root_dir/components/kct_display_controllers/src/kct_display_controllers_rgb.c" \
-    "$root_dir/components/kct_display_controllers/src/kct_display_controllers_qspi.c" \
-    "$root_dir/components/kct_display_controllers/src/kct_display_controllers_spi.c" \
-    "$root_dir/components/kct_display_controllers/src/kct_display_controllers_st7701s.c" \
-    "$root_dir/components/kct_display_controllers/src/kct_display_controllers_st7262.c" \
-    "$root_dir/components/kct_motor_and_cnc_shields/src/kct_motor_driver.c" \
-    "$root_dir/components/kct_motor_and_cnc_shields/src/kct_cnc_shield.c" \
-    "$root_dir/components/kct_motor_and_cnc_shields/src/kct_cnc_motion.c" \
-    -o "$build_dir/display_motor_cnc_test"
-"$build_dir/display_motor_cnc_test"
+# Run both the opt-in native path and the default synchronous configuration.
+memory_source="$root_dir/components/kct_esp_microcontrollers/src"
+for native_async in ON OFF; do
+    cmake -DKCT_DISPLAY_NATIVE_ASYNC="$native_async" \
+        -DKCT_RESOURCE_OUTPUT="${build_dir}/generated" \
+        -P "$root_dir/framework_tests/host_mock/generate_resource_configuration.cmake"
+    "$compiler" "${compiler_flags[@]}" -pthread \
+        -I"$mock_include" \
+        -I"$root_dir/components/kct_display_controllers/include" \
+        -I"$root_dir/components/kct_io_expanders/include" \
+        -I"$root_dir/components/kct_esp_microcontrollers/include" \
+        -I"$root_dir/components/kct_motor_and_cnc_shields/include" \
+        "$root_dir/framework_tests/host_mock/test_fixes.c" \
+        "$root_dir/framework_tests/host_mock/test_expander_stubs.c" \
+        "$memory_source/kct_esp_microcontrollers_memory_diagnostics.c" \
+        "$root_dir/components/kct_display_controllers/src/kct_display_controllers.c" \
+        "$root_dir/components/kct_display_controllers/src/kct_display_controllers_protocol.c" \
+        "$root_dir/components/kct_display_controllers/src/kct_display_controllers_software_spi.c" \
+        "$root_dir/components/kct_display_controllers/src/kct_display_controllers_chip.c" \
+        "$root_dir/components/kct_display_controllers/src/kct_display_controllers_nv3041a.c" \
+        "$root_dir/components/kct_display_controllers/src/kct_display_controllers_ili6485.c" \
+        "$root_dir/components/kct_display_controllers/src/kct_display_controllers_st7796s.c" \
+        "$root_dir/components/kct_display_controllers/src/kct_display_controllers_co5300.c" \
+        "$root_dir/components/kct_display_controllers/src/kct_display_controllers_rgb.c" \
+        "$root_dir/components/kct_display_controllers/src/kct_display_controllers_qspi.c" \
+        "$root_dir/components/kct_display_controllers/src/kct_display_controllers_spi.c" \
+        "$root_dir/components/kct_display_controllers/src/kct_display_controllers_st7701s.c" \
+        "$root_dir/components/kct_display_controllers/src/kct_display_controllers_st7262.c" \
+        "$root_dir/components/kct_motor_and_cnc_shields/src/kct_motor_driver.c" \
+        "$root_dir/components/kct_motor_and_cnc_shields/src/kct_cnc_shield.c" \
+        "$root_dir/components/kct_motor_and_cnc_shields/src/kct_cnc_motion.c" \
+        -o "$build_dir/display_motor_cnc_test"
+    "$build_dir/display_motor_cnc_test"
+done
 # ESP-IDF defines an empty copy-encoder configuration. Empty structures
 # and empty initialisers are GNU C extensions. Relax only pedantic warnings
 # for this test, while retaining -Wall, -Wextra and -Werror.
@@ -927,6 +933,26 @@ cmake -DKCT_RESOURCE_OUTPUT="${build_dir}/generated_async" \
     "$root_dir/framework_tests/host_mock/audio_pcm_rtos_mock.c" \
     -o "$build_dir/lvgl_async_test"
 "$build_dir/lvgl_async_test"
+
+# Exercise direct native DMA flushing and its worker fallback.
+cmake -DKCT_RESOURCE_OUTPUT="${build_dir}/generated_native_lvgl" \
+    -DKCT_LVGL_ASYNC_FLUSH=ON -DKCT_DISPLAY_NATIVE_ASYNC=ON \
+    -P "$root_dir/framework_tests/host_mock/generate_resource_configuration.cmake"
+"$compiler" -I"$build_dir/generated_native_lvgl" "${compiler_flags[@]}" -pthread \
+    -I"$root_dir/framework_tests/host_mock/lvgl/include" \
+    -I"$mock_include" \
+    -I"$root_dir/components/kct_device_configuration/include" \
+    -I"$root_dir/components/kct_esp_microcontrollers/include" \
+    -I"$root_dir/components/kct_display_controllers/include" \
+    -I"$root_dir/components/kct_touch_controllers/include" \
+    -I"$root_dir/components/kct_touch_display_controller/include" \
+    -I"$root_dir/components/kct_lvgl_system/include" \
+    "$root_dir/framework_tests/host_mock/test_lvgl.c" \
+    "$root_dir/components/kct_lvgl_system/src/kct_lvgl_system.c" \
+    "$root_dir/components/kct_lvgl_system/src/kct_lvgl_system_flush_async.c" \
+    "$root_dir/framework_tests/host_mock/audio_pcm_rtos_mock.c" \
+    -o "$build_dir/lvgl_native_test"
+"$build_dir/lvgl_native_test"
 
 # Check the real STOP application against the same LVGL 9 API mock.
 "$compiler" "${compiler_flags[@]}" -fsyntax-only \

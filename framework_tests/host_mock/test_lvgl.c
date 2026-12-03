@@ -30,6 +30,7 @@ struct lv_display_t {
     lv_mock_flush_cb flush;
     void (*wait)(lv_display_t *);
     uint8_t *buffer;
+    uint8_t *second;
     size_t bytes;
     int mode;
 };
@@ -55,6 +56,13 @@ static lv_mock_tick_cb tick_callback = NULL;
 static unsigned int alloc_count = 0u;
 // Memory controls simulate unavailable PSRAM and a fragmented heap.
 static bool mock_psram_present = true;
+static bool mock_dma_failure;
+static unsigned int native_submissions;
+static unsigned int native_waits;
+static unsigned int native_wait_failures;
+static esp_err_t native_submit_result = ESP_OK;
+static const uint8_t *native_pending_pixels;
+static unsigned int native_retry_delays;
 static size_t mock_largest_allocation = SIZE_MAX;
 static unsigned int psram_allocations = 0u;
 static unsigned int free_count = 0u;
@@ -95,6 +103,7 @@ static lv_mock_event_cb button_event = NULL;
 /// leak.
 uint8_t *heap_caps_malloc(size_t size, unsigned int flags)
 {
+    if((flags & MALLOC_CAP_DMA) != 0u && mock_dma_failure) return NULL;
     if((flags & MALLOC_CAP_SPIRAM) != 0u && !mock_psram_present) {
         return NULL;
     }
@@ -175,6 +184,7 @@ void lv_display_set_buffers(lv_display_t *display, uint8_t *first,
     if(render_mode == LV_DISPLAY_RENDER_MODE_DIRECT) assert(second == NULL);
     display->mode = render_mode;
     display->buffer = first;
+    display->second = second;
     display->bytes = bytes;
 }
 /// @details Capture the display flush callback for explicit testing.
@@ -335,11 +345,48 @@ esp_err_t kct_display_controllers_draw_rgb565(
     uint16_t x1, uint16_t y1, const uint16_t *pixels, size_t capacity)
 {
     assert(display->initialized && x0 == 1u && y0 == 2u);
-    assert(x1 == 2u && y1 == 3u && capacity == 4u);
-    memcpy(last_pixels, pixels, 4u * sizeof(uint16_t));
+    assert((x1 == 2u && y1 == 3u && capacity == 4u) ||
+        (x1 == 1u && y1 == 2u && capacity == 1u));
+    memcpy(last_pixels, pixels, capacity * sizeof(uint16_t));
     last_count = capacity;
     draw_count++;
     return drawing_error;
+}
+
+esp_err_t kct_display_controllers_transfer_submit(kct_display_controllers *display,
+    uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, const uint8_t *pixels,
+    size_t bytes, kct_display_controllers_transfer *transfer)
+{
+    assert(display->qspi_device != NULL && display->async_transfer == NULL);
+    assert(x0 == 1u && y0 == 2u && x1 == 2u && y1 == 3u && bytes == 8u);
+    const uint8_t expected[] = {0xF8u, 0u, 0x07u, 0xE0u, 0u, 0x1Fu, 0xFFu, 0xFFu};
+    assert(memcmp(pixels, expected, bytes) == 0);
+    native_submissions++;
+    if(native_submit_result != ESP_OK) return native_submit_result;
+    display->async_transfer = transfer;
+    native_pending_pixels = pixels;
+    return ESP_OK;
+}
+
+esp_err_t kct_display_controllers_transfer_wait(kct_display_controllers *display,
+    TickType_t ticks)
+{
+    assert(ticks == portMAX_DELAY && display->async_transfer != NULL);
+    assert(native_pending_pixels[0] == 0xF8u && native_pending_pixels[1] == 0u);
+    native_waits++;
+    if(native_wait_failures != 0u) {
+        native_wait_failures--;
+        return ESP_ERR_TIMEOUT;
+    }
+    display->async_transfer = NULL;
+    native_pending_pixels = NULL;
+    return ESP_OK;
+}
+
+void vTaskDelay(uint32_t ticks)
+{
+    assert(ticks == 1u && native_pending_pixels != NULL);
+    native_retry_delays++;
 }
 
 /// @brief Supply a single controller contact to the LVGL input adapter.
@@ -479,6 +526,55 @@ int main(void)
     assert(graphics.lvgl_input == NULL);
     assert(kct_lvgl_system_deinitialize(&graphics) == ESP_OK);
     assert(alloc_count == free_count);
+    // Exercise both native serial transports with actual LVGL-owned draw memory.
+    if(KCT_LVGL_ASYNC_FLUSH && KCT_DISPLAY_NATIVE_ASYNC) {
+        for(unsigned int bus = 0u; bus < 2u; bus++) {
+            plain.configuration.bus = bus == 0u ? KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI :
+                KCT_DISPLAY_CONTROLLERS_BUS_QSPI;
+            plain.qspi_device = (spi_device_handle_t)&plain;
+            assert(kct_lvgl_system_initialize_display(&graphics, &plain) == ESP_OK);
+            assert(graphics.draw_buffer_bytes == 1920u && mock_display.second != NULL);
+            const unsigned int ready = flush_ready_count;
+            const unsigned int draws = draw_count;
+            const unsigned int submits = native_submissions;
+            memcpy(mock_display.buffer, rgb565, sizeof(rgb565));
+            mock_display.flush(&mock_display, &area, mock_display.buffer);
+            assert(native_submissions == submits + 1u && flush_ready_count == ready);
+            assert(plain.async_transfer != NULL && draw_count == draws);
+            assert(kct_lvgl_system_process(&graphics, NULL) == ESP_OK);
+            assert(plain.async_transfer == NULL && flush_ready_count == ready + 1u);
+            assert(memcmp(mock_display.buffer, rgb565, sizeof(rgb565)) == 0);
+            // Failed admission restores host order before synchronous fallback.
+            native_submit_result = ESP_ERR_TIMEOUT;
+            memcpy(mock_display.second, rgb565, sizeof(rgb565));
+            drawing_error = ESP_OK;
+            mock_display.flush(&mock_display, &area, mock_display.second);
+            assert(draw_count == draws + 1u && flush_ready_count == ready + 2u);
+            assert(memcmp(last_pixels, rgb565, sizeof(rgb565)) == 0);
+            native_submit_result = ESP_OK;
+            // Odd pixel counts cannot be queued: use the original host-order drawing path.
+            const lv_area_t odd = {.x1 = 1, .y1 = 2, .x2 = 1, .y2 = 2};
+            mock_display.flush(&mock_display, &odd, mock_display.second);
+            assert(draw_count == draws + 2u && flush_ready_count == ready + 3u);
+            assert(native_submissions == submits + 2u && last_count == 1u);
+            assert(last_pixels[0] == rgb565[0]);
+            // Teardown must drain before freeing; an error retains the borrowed buffer.
+            mock_display.flush(&mock_display, &area, mock_display.second);
+            native_wait_failures = 1u;
+            assert(kct_lvgl_system_deinitialize(&graphics) == ESP_OK);
+            assert(plain.async_transfer == NULL && native_pending_pixels == NULL);
+            assert(flush_ready_count == ready + 4u && alloc_count == free_count);
+        }
+        assert(native_waits == 6u && native_retry_delays == 2u);
+        // DMA allocation failure selects the original worker path instead.
+        mock_dma_failure = true;
+        assert(kct_lvgl_system_initialize_display(&graphics, &plain) == ESP_OK);
+        assert(graphics.draw_buffer_bytes > 1920u && mock_display.wait != NULL);
+        assert(kct_lvgl_system_deinitialize(&graphics) == ESP_OK);
+        mock_dma_failure = false;
+        assert(alloc_count == free_count);
+        plain.qspi_device = NULL;
+    }
     // RGB always borrows driver memory, even when every allocation fails.
     plain.configuration.bus = KCT_DISPLAY_CONTROLLERS_BUS_RGB;
     plain.active_width_pixels = 64u;

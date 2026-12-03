@@ -174,7 +174,7 @@ static esp_err_t kct_display_controllers_spi_prepare_buffer(
 static esp_err_t kct_display_controllers_spi_send_locked(
         kct_display_controllers *display,
     const uint8_t *bytes, size_t length, bool fill, uint16_t colour,
-    uint8_t *buffer, size_t capacity, const uint16_t *pixels, bool direct)
+    uint8_t *buffer, size_t capacity, const uint16_t *pixels)
 {
     size_t offset = 0u;
     size_t bytes_since_yield = 0u;
@@ -205,8 +205,6 @@ static esp_err_t kct_display_controllers_spi_send_locked(
                         (((offset + i) & 1u) ? 0u : 8u)) :
                     bytes[offset + i];
             }
-        } else if(direct) {
-            transaction.tx_buffer = bytes + offset;
         } else {
             if(pixels != NULL) {
                 size_t i = 0u;
@@ -281,7 +279,7 @@ esp_err_t kct_display_controllers_spi_write_command(
             if(result == ESP_OK) {
                 result = kct_display_controllers_spi_send_locked(display, data,
                     length, false, 0u,
-                    buffer, capacity, NULL, false);
+                    buffer, capacity, NULL);
             }
         }
 
@@ -309,14 +307,10 @@ static esp_err_t kct_spi_data_or_fill(kct_display_controllers *display,
         return ESP_OK;
     }
 
-    const bool direct = KCT_DISPLAY_DIRECT_DMA && !fill && pixels == NULL &&
-        length > 4u && (length & 3u) == 0u && ((uintptr_t)data & 3u) == 0u &&
-        esp_ptr_dma_capable(data) && esp_ptr_dma_capable(data + length - 1u);
     uint8_t *buffer = NULL;
-    size_t capacity = KCT_SPI_CHUNK_BYTES;
-    esp_err_t result = direct ? ESP_OK :
-        kct_display_controllers_spi_prepare_buffer(display,
-            length, &buffer, &capacity);
+    size_t capacity = 0u;
+    esp_err_t result = kct_display_controllers_spi_prepare_buffer(display,
+        length, &buffer, &capacity);
     if(result != ESP_OK) {
         return result;
     }
@@ -328,7 +322,7 @@ static esp_err_t kct_spi_data_or_fill(kct_display_controllers *display,
         if(result == ESP_OK) {
             result = kct_display_controllers_spi_send_locked(display, data,
                 length, fill, colour,
-                buffer, capacity, pixels, direct);
+                buffer, capacity, pixels);
         }
         spi_device_release_bus(display->qspi_device);
     }
@@ -460,6 +454,58 @@ esp_err_t kct_display_controllers_spi_deinitialize(
     }
 
     return first_error;
+}
+
+esp_err_t kct_display_controllers_spi_async_validate(kct_display_controllers *display,
+    const uint8_t *wire_pixels, size_t wire_bytes)
+{
+    if(!KCT_DISPLAY_NATIVE_ASYNC) return ESP_ERR_NOT_SUPPORTED;
+    if(display->qspi_device == NULL) return ESP_ERR_INVALID_STATE;
+    if(wire_bytes == 0u || wire_bytes > KCT_SPI_CHUNK_BYTES || (wire_bytes & 3u) != 0u) {
+        return ESP_ERR_INVALID_SIZE;
+    }
+    if(wire_pixels == NULL || ((uintptr_t)wire_pixels & 3u) != 0u ||
+        !esp_ptr_dma_capable(wire_pixels) || !esp_ptr_dma_capable(wire_pixels + wire_bytes - 1u)) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    return ESP_OK;
+}
+
+esp_err_t kct_display_controllers_spi_async_submit(kct_display_controllers *display,
+    const uint8_t *wire_pixels, size_t wire_bytes, kct_display_controllers_transfer *transfer)
+{
+    // RAMWR has completed with CS released, as in the synchronous drawing path.
+    // Keep D/C high until the queued payload is collected under the public API lock.
+    esp_err_t result = gpio_set_level(display->configuration.data_command_gpio_number, 1);
+    if(result != ESP_OK) {
+        return result;
+    }
+    transfer->transaction = (spi_transaction_ext_t){
+        .base = {
+            .flags = SPI_TRANS_DMA_BUFFER_ALIGN_MANUAL,
+            .length = wire_bytes * 8u,
+            .tx_buffer = wire_pixels
+        }
+    };
+    result = spi_device_queue_trans(display->qspi_device, &transfer->transaction.base, 0u);
+    if(result == ESP_OK) {
+        display->async_transfer = transfer;
+    } else {
+        transfer->transaction = (spi_transaction_ext_t){0};
+    }
+    return result;
+}
+
+esp_err_t kct_display_controllers_spi_async_wait(kct_display_controllers *display,
+    TickType_t timeout_ticks)
+{
+    spi_transaction_t *finished = NULL;
+    esp_err_t result = spi_device_get_trans_result(display->qspi_device, &finished, timeout_ticks);
+    if(result != ESP_OK) return result;
+    if(finished != &display->async_transfer->transaction.base) return ESP_ERR_INVALID_STATE;
+    display->async_transfer->transaction = (spi_transaction_ext_t){0};
+    display->async_transfer = NULL;
+    return ESP_OK;
 }
 
 // End of file.

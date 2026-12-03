@@ -435,20 +435,14 @@ static esp_err_t kct_display_controllers_qspi_stream_pixels(
     // A borrowed DMA buffer keeps the original 512-byte synchronous path.
     // Otherwise, QSPI automatically reuses two DMA buffers. A board with
     // insufficient memory uses bounded temporary allocations as before.
-    const bool direct = KCT_DISPLAY_DIRECT_DMA && !fill &&
-        host_pixels == NULL && (length & 3u) == 0u &&
-        ((uintptr_t)bytes & 3u) == 0u && esp_ptr_dma_capable(bytes) &&
-        esp_ptr_dma_capable(bytes + length - 1u);
-    const bool fast_mode = !direct && display->qspi_fast_transfers_enabled &&
+    const bool fast_mode = display->qspi_fast_transfers_enabled &&
         display->qspi_scratch_buffer == NULL;
-    const bool temporary_buffer = !direct &&
-        display->qspi_scratch_buffer == NULL && !fast_mode;
+    const bool temporary_buffer = display->qspi_scratch_buffer == NULL && !fast_mode;
     uint8_t *buffer = fast_mode ? display->qspi_dma_buffers[0] :
         display->qspi_scratch_buffer;
     size_t buffer_bytes = fast_mode ? display->qspi_dma_capacity_bytes :
         KCT_QSPI_BORROWED_SCRATCH_BYTES;
 
-    if(direct) buffer_bytes = KCT_QSPI_CHUNK_BYTES;
     if(temporary_buffer) {
         // Small updates use small buffers. Larger areas prefer 8 KiB,
         // avoiding hundreds of unnecessary SPI transactions.
@@ -545,7 +539,7 @@ static esp_err_t kct_display_controllers_qspi_stream_pixels(
             // the most significant colour byte first on the QSPI bus.
             kct_qspi_convert_rgb565(buffer,
                 host_pixels + offset / 2u, chunk / 2u);
-        } else if(!fill && !direct) {
+        } else if(!fill) {
             memcpy(buffer, bytes + offset, chunk);
         }
 
@@ -553,7 +547,7 @@ static esp_err_t kct_display_controllers_qspi_stream_pixels(
         data.flags = SPI_TRANS_MODE_QIO |
             (offset + chunk < length ? SPI_TRANS_CS_KEEP_ACTIVE : 0u);
         data.length = chunk * 8u;
-        data.tx_buffer = direct ? bytes + offset : buffer;
+        data.tx_buffer = buffer;
         operation_result = spi_device_polling_transmit(device, &data);
         offset += chunk;
     }
@@ -670,6 +664,58 @@ esp_err_t kct_display_controllers_qspi_deinitialize(
     }
 
     return first_error;
+}
+
+esp_err_t kct_display_controllers_qspi_async_validate(kct_display_controllers *display,
+    const uint8_t *wire_pixels, size_t wire_bytes)
+{
+    if(!KCT_DISPLAY_NATIVE_ASYNC) return ESP_ERR_NOT_SUPPORTED;
+    if(display->qspi_device == NULL) return ESP_ERR_INVALID_STATE;
+    if(wire_bytes == 0u || wire_bytes > KCT_QSPI_CHUNK_BYTES || (wire_bytes & 3u) != 0u) {
+        return ESP_ERR_INVALID_SIZE;
+    }
+    if(wire_pixels == NULL || ((uintptr_t)wire_pixels & 3u) != 0u ||
+        !esp_ptr_dma_capable(wire_pixels) || !esp_ptr_dma_capable(wire_pixels + wire_bytes - 1u)) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    return ESP_OK;
+}
+
+esp_err_t kct_display_controllers_qspi_async_submit(kct_display_controllers *display,
+    const uint8_t *wire_pixels, size_t wire_bytes, kct_display_controllers_transfer *transfer)
+{
+    // One hardware transaction sends the header on D0 then pixels on D0-D3. No bus lease or
+    // CS_KEEP_ACTIVE is needed, so a failed queue admission cannot strand an asserted CS.
+    transfer->transaction = (spi_transaction_ext_t){
+        .base = {
+            .flags = SPI_TRANS_MODE_QIO | SPI_TRANS_VARIABLE_CMD | SPI_TRANS_VARIABLE_ADDR |
+                SPI_TRANS_DMA_BUFFER_ALIGN_MANUAL,
+            .cmd = KCT_QSPI_PIXEL_PREFIX,
+            .addr = display->configuration.controller == KCT_DISPLAY_CONTROLLERS_CONTROLLER_CO5300
+                ? 0x002C00u : 0x003C00u,
+            .length = wire_bytes * 8u,
+            .tx_buffer = wire_pixels
+        },
+        .command_bits = 8u,
+        .address_bits = 24u
+    };
+    esp_err_t result = spi_device_queue_trans(display->qspi_device,
+        &transfer->transaction.base, 0u);
+    if(result == ESP_OK) display->async_transfer = transfer;
+    else transfer->transaction = (spi_transaction_ext_t){0};
+    return result;
+}
+
+esp_err_t kct_display_controllers_qspi_async_wait(kct_display_controllers *display,
+    TickType_t timeout_ticks)
+{
+    spi_transaction_t *finished = NULL;
+    esp_err_t result = spi_device_get_trans_result(display->qspi_device, &finished, timeout_ticks);
+    if(result != ESP_OK) return result;
+    if(finished != &display->async_transfer->transaction.base) return ESP_ERR_INVALID_STATE;
+    display->async_transfer->transaction = (spi_transaction_ext_t){0};
+    display->async_transfer = NULL;
+    return ESP_OK;
 }
 
 // End of file.

@@ -7,7 +7,7 @@
 # License: GPL-3.0-or-later
 #
 
-# Check the framework's 80-character source and documentation convention.
+# Check the framework's 99-character source and documentation convention.
 # Markdown tables are exempt because column alignment improves readability.
 
 from pathlib import Path
@@ -39,7 +39,7 @@ def main() -> int:
             if len(line) > 99:
                 failures.append(
                     f"{path.relative_to(root)}:{number}: "
-                    f"{len(line)} characters (maximum 80)"
+                    f"{len(line)} characters (maximum 99)"
                 )
 
     if failures:
@@ -48,7 +48,7 @@ def main() -> int:
             print(failure, file=sys.stderr)
         return 1
 
-    print("PASS: C, header and Markdown lines are within 80 characters")
+    print("PASS: C, header and Markdown lines are within 99 characters")
     return 0
 
 

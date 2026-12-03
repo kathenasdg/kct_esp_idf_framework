@@ -54,4 +54,12 @@ esp_err_t kct_display_controllers_qspi_write_rgb565(
     kct_display_controllers *display,
     const uint16_t *pixel_colours, size_t pixel_count);
 
+// Private async helpers: caller holds the display mutex throughout each call.
+esp_err_t kct_display_controllers_qspi_async_validate(kct_display_controllers *display,
+    const uint8_t *wire_pixels, size_t wire_bytes);
+esp_err_t kct_display_controllers_qspi_async_submit(kct_display_controllers *display,
+    const uint8_t *wire_pixels, size_t wire_bytes, kct_display_controllers_transfer *transfer);
+esp_err_t kct_display_controllers_qspi_async_wait(kct_display_controllers *display,
+    TickType_t timeout_ticks);
+
 // End of file.

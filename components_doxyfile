@@ -10,7 +10,7 @@
 #------------------------------------------------------------------------------
 
 PROJECT_NAME = "Kathenas Control Technologies (KCT) ESP-IDF Framework"
-PROJECT_NUMBER = "2026.12.3.0"
+PROJECT_NUMBER = "2026.12.4.0"
 
 PROJECT_BRIEF = "Public components: APIs, hardware backends and implementation"
 
