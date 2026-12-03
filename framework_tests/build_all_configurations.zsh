@@ -79,10 +79,8 @@ for example in \
         build="$build_root/${example}_${build_type}"
 
         for profile_pair in \
-            guition_jc4827w543c:generic \
             guition_jc4827w543c:guition_jc4827w543c \
             generic:generic \
-            generic:guition_jc4827w543c \
             generic:espduino_s3 \
             generic:keyestudio_esp32_s3_pro; do
             display_profile="${profile_pair%%:*}"

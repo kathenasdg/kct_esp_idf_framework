@@ -10,9 +10,6 @@ cmake_minimum_required(VERSION 3.22)
 
 set(COMPONENTS main)
 
-set(KCT_DEVICE_CONFIGURATION_DEVICE "guition_jc4827w543c" CACHE STRING
-    "Device YAML profile used by the touch controller test")
-
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/kct_component_discovery.cmake")
 
 # Shared Debug/Release selection must precede ESP-IDF project initialisation.

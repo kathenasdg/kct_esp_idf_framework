@@ -20,8 +20,8 @@ external sound file is needed to run the demonstration.
 
 Hardware and profiles
 ---------------------
-The example defaults to the Guition JC4827W543C display and MCU-board
-profiles and targets its ESP32-S3. The display profile selects the display
+Both profiles default to generic. The commands below explicitly select
+the Guition JC4827W543C and its ESP32-S3 target. The display profile selects the display
 controller, screen connections and I2S speaker wiring.
 
 The standard Guition profile uses these speaker connections:
@@ -43,7 +43,8 @@ pinned Espressif esp_audio_codec 2.6.2 dependency from the component
 registry, so an internet connection is needed on the first build:
 
   idf.py set-target esp32s3
-  idf.py build
+  idf.py -DKCT_DEVICE_CONFIGURATION_DEVICE=guition_jc4827w543c \
+      -DKCT_MCU_CONTROLLER_BOARDS_DEVICE=guition_jc4827w543c build
   idf.py -p PORT flash monitor
 
 Replace PORT with the serial port used by your board. The ESP-IDF target,

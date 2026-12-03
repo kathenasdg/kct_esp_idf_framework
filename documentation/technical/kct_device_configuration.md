@@ -99,10 +99,11 @@ profile and rebuild instead.
 ## Selecting profiles
 
 Both the default display selection and the default microcontroller-board
-selection are `guition_jc4827w543c`.
+selection are `generic`.
 
 From an ESP-IDF example or application directory, `idf.py build` uses these
-defaults in a fresh build. To leave the MCU board deliberately unspecified,
+defaults in a fresh build. Generic profiles do not declare usable hardware
+wiring. To select a Guition display while leaving the MCU board unspecified,
 use the CMake cache settings with `idf.py`:
 
 ```sh

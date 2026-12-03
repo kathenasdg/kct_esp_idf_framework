@@ -11,12 +11,12 @@
 #
 # The display and MCU board are selected independently. Selecting a profile
 # chooses build data; it does not probe or identify hardware at runtime.
-set(KCT_DEVICE_CONFIGURATION_DEVICE "guition_jc4827w543c" CACHE STRING
+set(KCT_DEVICE_CONFIGURATION_DEVICE "generic" CACHE STRING
     "Display-controller profile (guition, Waveshare 4B, generic)")
 set_property(CACHE KCT_DEVICE_CONFIGURATION_DEVICE PROPERTY STRINGS
-    guition_jc4827w543c waveshare_esp32_s3_touch_lcd_4b generic)
+    generic guition_jc4827w543c waveshare_esp32_s3_touch_lcd_4b)
 
-set(KCT_MCU_CONTROLLER_BOARDS_DEVICE "guition_jc4827w543c" CACHE STRING
+set(KCT_MCU_CONTROLLER_BOARDS_DEVICE "generic" CACHE STRING
     "MCU controller-board profile (generic, espduino, keyestudio, guition, Waveshare 4B)")
 set_property(CACHE KCT_MCU_CONTROLLER_BOARDS_DEVICE PROPERTY STRINGS
     generic espduino_s3 keyestudio_esp32_s3_pro guition_jc4827w543c waveshare_esp32_s3_touch_lcd_4b)

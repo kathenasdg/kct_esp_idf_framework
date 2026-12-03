@@ -198,6 +198,13 @@ foreach(_kct_example IN LISTS _kct_cases)
         if(NOT _kct_cache MATCHES "KCT_BUILD_TYPE:STRING=${_kct_mode}")
             message(FATAL_ERROR "Build-mode cache incorrect: ${_kct_example} ${_kct_mode}")
         endif()
+        foreach(_selector IN ITEMS KCT_DEVICE_CONFIGURATION_DEVICE
+                KCT_MCU_CONTROLLER_BOARDS_DEVICE)
+            if(NOT _kct_cache MATCHES "${_selector}:STRING=generic\n")
+                message(FATAL_ERROR
+                    "${_kct_example} ${_kct_mode}: ${_selector} must default to generic")
+            endif()
+        endforeach()
         if(NOT _kct_output MATCHES "KCT build mode: ${_kct_mode}")
             message(FATAL_ERROR "Missing build-mode diagnostic: ${_kct_example} ${_kct_mode}")
         endif()
@@ -211,6 +218,38 @@ foreach(_kct_example IN LISTS _kct_cases)
         endif()
     endforeach()
 endforeach()
+
+# Named hardware remains opt-in for every application. Reconfigure the
+# existing Debug tree to verify that the CMake switches override defaults.
+foreach(_kct_example IN LISTS _kct_cases)
+    foreach(_profile IN ITEMS guition_jc4827w543c
+            waveshare_esp32_s3_touch_lcd_4b generic)
+        set(_kct_build_dir "${_kct_temp_root}/${_kct_example}_debug")
+        execute_process(
+            COMMAND "${CMAKE_COMMAND}" -E env
+                "IDF_PATH=${_kct_temp_root}/fake_idf"
+                "${CMAKE_COMMAND}"
+                -S "${_kct_root}/userland_test_applications/${_kct_example}"
+                -B "${_kct_build_dir}"
+                "-DKCT_DEVICE_CONFIGURATION_DEVICE=${_profile}"
+                "-DKCT_MCU_CONTROLLER_BOARDS_DEVICE=${_profile}"
+            RESULT_VARIABLE _kct_result
+            OUTPUT_QUIET ERROR_VARIABLE _kct_error)
+        if(NOT _kct_result EQUAL 0)
+            message(FATAL_ERROR
+                "${_kct_example}: explicit ${_profile} failed: ${_kct_error}")
+        endif()
+        file(READ "${_kct_build_dir}/CMakeCache.txt" _kct_cache)
+        foreach(_selector IN ITEMS KCT_DEVICE_CONFIGURATION_DEVICE
+                KCT_MCU_CONTROLLER_BOARDS_DEVICE)
+            if(NOT _kct_cache MATCHES "${_selector}:STRING=${_profile}\n")
+                message(FATAL_ERROR
+                    "${_kct_example}: ${_selector} did not select ${_profile}")
+            endif()
+        endforeach()
+    endforeach()
+endforeach()
+message(STATUS "PASS: all fourteen generic defaults and explicit device switches")
 
 # Avoid carrying an old CMake cache into the default-mode check.
 # Omitting the selector on a clean build must choose Debug.

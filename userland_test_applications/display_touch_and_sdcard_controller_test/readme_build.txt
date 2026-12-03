@@ -21,7 +21,8 @@ Build commands
 From this example directory, with ESP-IDF activated:
 
   idf.py set-target esp32s3
-  idf.py build
+  idf.py -DKCT_DEVICE_CONFIGURATION_DEVICE=guition_jc4827w543c \
+      -DKCT_MCU_CONTROLLER_BOARDS_DEVICE=guition_jc4827w543c build
   idf.py -p PORT flash monitor
 
 The target and device YAML must match the hardware. For details of the shared
@@ -68,8 +69,8 @@ file back to the serial monitor and unmounts it. The display uses SPI2.
 If the card is absent or cannot be mounted, touch and display remain usable.
 
 The MCU-board profile supplies SD CS, CMD/MOSI, CLK and DAT0/MISO.
-The default board profile for this example is guition_jc4827w543c.
-Use KCT_MCU_CONTROLLER_BOARDS_DEVICE to select another wired board.
+The default board profile is generic.
+Use KCT_MCU_CONTROLLER_BOARDS_DEVICE to select a wired board.
 No filesystem is automatically formatted or erased on mount failure.
 
 # End of file.

@@ -55,9 +55,9 @@ idf.py -DKCT_DEVICE_CONFIGURATION_DEVICE=guition_jc4827w543c \
     -DKCT_MCU_CONTROLLER_BOARDS_DEVICE=guition_jc4827w543c build
 ```
 
-The example projects default to the Guition MCU-board profile unless
-another board is explicitly selected. This default is **not** proof of the
-physical board identity. Wiring must match the selected profile.
+The example projects default to the generic MCU-board profile. Select a
+wired board explicitly. A selected profile is **not** proof of the physical
+board identity. Wiring must match the selected profile.
 
 ## Minimal application
 

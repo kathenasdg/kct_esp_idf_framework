@@ -21,7 +21,7 @@ refresh rate. An idle screen can show 0 FPS, which is normal.
 
 Hardware
 --------
-Defaults to the Guition JC4827W543C display and MCU-board profiles.
+Both profiles default to generic. Select matching hardware explicitly.
 The demonstration requires a configured touch screen but no SD card.
 All actions are simulated: START and STOP do not control real equipment.
 
@@ -39,7 +39,8 @@ Build commands
 Activate ESP-IDF 6.1 and run these commands from this directory:
 
   idf.py set-target esp32s3
-  idf.py build
+  idf.py -DKCT_DEVICE_CONFIGURATION_DEVICE=guition_jc4827w543c \
+      -DKCT_MCU_CONTROLLER_BOARDS_DEVICE=guition_jc4827w543c build
   idf.py -p PORT flash monitor
 
 Replace PORT with the serial port for your board.

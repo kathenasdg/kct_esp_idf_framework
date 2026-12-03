@@ -16,7 +16,7 @@ turns red and says STOPPED. This is a visual test only, not a safety switch.
 
 Hardware
 --------
-Defaults to the Guition JC4827W543C display and MCU-board profiles.
+Both profiles default to generic. Select matching hardware explicitly.
 The board must have a working KCT display and touch configuration.
 An SD card is not required.
 
@@ -44,7 +44,8 @@ Build commands
 Activate ESP-IDF, then run these commands from this directory:
 
   idf.py set-target esp32s3
-  idf.py build
+  idf.py -DKCT_DEVICE_CONFIGURATION_DEVICE=guition_jc4827w543c \
+      -DKCT_MCU_CONTROLLER_BOARDS_DEVICE=guition_jc4827w543c build
   idf.py -p PORT flash monitor
 
 Replace PORT with the correct serial port.

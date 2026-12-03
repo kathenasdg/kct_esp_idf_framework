@@ -53,7 +53,7 @@ currently selected speed. It works during movement or after completion.
 Requirements
 ------------
 ESP-IDF 6.1, a supported ESP32 board and a configured display with LVGL 9.
-The default display and MCU board profiles are guition_jc4827w543c.
+Both profiles default to generic. Select matching hardware explicitly.
 A screen of at least 240 by 180 pixels is required.
 No SD card, speaker or motor hardware is required.
 
@@ -69,7 +69,8 @@ Build commands
 With ESP-IDF activated, run these commands from this directory:
 
   idf.py set-target esp32s3
-  idf.py build
+  idf.py -DKCT_DEVICE_CONFIGURATION_DEVICE=guition_jc4827w543c \
+      -DKCT_MCU_CONTROLLER_BOARDS_DEVICE=guition_jc4827w543c build
   idf.py -p PORT flash monitor
 
 Replace PORT with the actual serial port. The chip target must match the

@@ -65,13 +65,14 @@ bands, then plays three embedded recordings in order: uncompressed WAV, MP3
 and Ogg Vorbis. The screen stays lit after playback. No SD card or external
 audio file is needed. MP3 and Ogg Vorbis are decoded into PCM for I2S output.
 
-The demonstration defaults to the Guition JC4827W543C profiles, which
-provide an I2S speaker and a 480 by 272 display. With ESP-IDF activated:
+The demonstration defaults to generic profiles. The Guition JC4827W543C
+profiles provide an I2S speaker and a 480 by 272 display. With ESP-IDF activated:
 
 ```sh
 cd userland_test_applications/display_and_audio_controller_test
 idf.py set-target esp32s3
-idf.py build
+idf.py -DKCT_DEVICE_CONFIGURATION_DEVICE=guition_jc4827w543c \
+    -DKCT_MCU_CONTROLLER_BOARDS_DEVICE=guition_jc4827w543c build
 idf.py -p PORT flash monitor
 ```
 
@@ -96,14 +97,15 @@ count is shown in the top left, while the redraw FPS counter stays in the
 top right. The rate counts completed LVGL refreshes that actually drew
 pixels, not the physical display refresh rate.
 
-The application defaults to the Guition JC4827W543C display profile.
+The application defaults to generic profiles. Select the actual hardware.
 It needs a supported display configuration but no touch input, storage or
 speaker. After activating ESP-IDF 6.1, build and run with:
 
 ```sh
 cd userland_test_applications/lvgl_colorworks
 idf.py set-target esp32s3
-idf.py build
+idf.py -DKCT_DEVICE_CONFIGURATION_DEVICE=guition_jc4827w543c \
+    -DKCT_MCU_CONTROLLER_BOARDS_DEVICE=guition_jc4827w543c build
 idf.py -p PORT flash monitor
 ```
 
@@ -115,8 +117,8 @@ memory allocation during the animation. If the display is too small
 
 ## Select the right hardware
 
-Some applications use two independent build-time profiles: one for the
-display and touch hardware, and one for the ESP32 controller board.
+All applications default to two independent generic build-time profiles:
+one for display and touch hardware, and one for the ESP32 controller board.
 For the Guition JC4827W543C, for example:
 
 ```sh
@@ -125,8 +127,9 @@ idf.py -DKCT_DEVICE_CONFIGURATION_DEVICE=guition_jc4827w543c \
 ```
 
 Only use these settings with matching hardware. A profile cannot detect
-what is actually connected. Some projects set a default profile; check it
-in the application's `readme_build.txt` before building.
+what is actually connected. Generic profiles do not supply usable display,
+touch, audio or SD wiring. Select the actual hardware before flashing.
+See the application's `readme_build.txt` for examples.
 
 See [profiles](../documentation/technical/kct_device_configuration.md)
 for the available profiles and how to select them.

@@ -22,8 +22,8 @@ refresh rate. A low reading can be normal when little needs redrawing.
 
 Hardware
 --------
-By default the example uses the Guition JC4827W543C display and MCU-board
-profiles, with an ESP32-S3 target. Choose different device and MCU-board
+Both profiles default to generic. The commands below select the Guition
+JC4827W543C profiles and ESP32-S3 target. Choose different device and MCU-board
 profiles only when they match the wiring of your own board. The display
 must be at least 240 x 180 pixels. No SD card or external audio is needed.
 
@@ -33,7 +33,8 @@ Activate the ESP-IDF environment, then run these commands from this
 application directory:
 
   idf.py set-target esp32s3
-  idf.py build
+  idf.py -DKCT_DEVICE_CONFIGURATION_DEVICE=guition_jc4827w543c \
+      -DKCT_MCU_CONTROLLER_BOARDS_DEVICE=guition_jc4827w543c build
   idf.py -p PORT flash monitor
 
 Replace PORT with your board's serial port. If using different hardware,

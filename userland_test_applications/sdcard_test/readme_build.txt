@@ -24,8 +24,8 @@ From this example directory with ESP-IDF activated:
   idf.py -DKCT_MCU_CONTROLLER_BOARDS_DEVICE=guition_jc4827w543c build
   idf.py -p PORT flash monitor
 
-The example defaults to the Guition MCU-board profile unless you explicitly
-select a different profile. Profiles with unknown SD pins cannot mount a card.
+The example defaults to generic. Explicitly select a wired MCU-board
+profile as above. Profiles with unknown SD pins cannot mount a card.
 
 The Guition MCU-board YAML explicitly selects SPI3 for SD storage to
 avoid the display's SPI2 bus. For another board, set

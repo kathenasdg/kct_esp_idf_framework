@@ -21,7 +21,8 @@ Build commands
 From this example directory, with ESP-IDF activated:
 
   idf.py set-target esp32s3
-  idf.py build
+  idf.py -DKCT_DEVICE_CONFIGURATION_DEVICE=guition_jc4827w543c \
+      -DKCT_MCU_CONTROLLER_BOARDS_DEVICE=guition_jc4827w543c build
   idf.py -p PORT flash monitor
 
 The target and device YAML must match the hardware. For details of the shared
