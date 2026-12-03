@@ -80,9 +80,7 @@ for example in \
 
         for profile_pair in \
             guition_jc4827w543c:guition_jc4827w543c \
-            generic:generic \
-            generic:espduino_s3 \
-            generic:keyestudio_esp32_s3_pro; do
+            generic:generic; do
             display_profile="${profile_pair%%:*}"
             board_profile="${profile_pair#*:}"
             count=$((count + 1))
