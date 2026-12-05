@@ -14,8 +14,7 @@
 #include "kct_cnc_motion.h"
 
 /// @brief Read the STEP pin without copying the shield configuration.
-static gpio_num_t kct_cnc_rmt_step_pin(const kct_cnc_motion *motion,
-    kct_cnc_axis axis)
+static gpio_num_t kct_cnc_rmt_step_pin(const kct_cnc_motion *motion, kct_cnc_axis axis)
 {
     switch(axis) {
         case KCT_CNC_AXIS_X:
@@ -31,18 +30,19 @@ static gpio_num_t kct_cnc_rmt_step_pin(const kct_cnc_motion *motion,
     }
 }
 
-esp_err_t kct_cnc_motion_run_hardware_steps(kct_cnc_motion *motion,
-    kct_cnc_axis axis, size_t steps, uint32_t period_microseconds)
+esp_err_t kct_cnc_motion_run_hardware_steps(kct_cnc_motion *motion, kct_cnc_axis axis, size_t steps,
+    uint32_t period_microseconds)
 {
-    if(motion == NULL || motion->shield == NULL ||
-        steps == 0u || steps > 10000u || period_microseconds > 32767u ||
-        axis < KCT_CNC_AXIS_X || axis > KCT_CNC_AXIS_A) {
-        return ESP_ERR_INVALID_ARG;
+    if(motion == NULL || motion->shield == NULL || steps == 0u || steps > 10000u ||
+        period_microseconds > 32767u || axis < KCT_CNC_AXIS_X || axis > KCT_CNC_AXIS_A) {
+            return ESP_ERR_INVALID_ARG;
     }
+
     uint32_t high = motion->shield->configuration.step_pulse_high_microseconds;
     if(high == 0u || high >= period_microseconds || high > 32767u) {
         return ESP_ERR_INVALID_ARG;
     }
+
     esp_err_t result = kct_cnc_motion_check_step(motion, axis);
     if(result != ESP_OK) {
         return result;
@@ -69,8 +69,8 @@ esp_err_t kct_cnc_motion_run_hardware_steps(kct_cnc_motion *motion,
         goto cleanup;
     }
 
-    // ESP-IDF 6.1 has no settings for the copy encoder.
-    // Empty braces are needed because the configuration has no members.
+    // ESP-IDF 6.1 has no settings for the copy encoder. Empty braces are needed because the
+    // configuration has no members.
     rmt_copy_encoder_config_t encoder_config = {};
     result = rmt_new_copy_encoder(&encoder_config, &encoder);
     if(result != ESP_OK) {
@@ -97,11 +97,13 @@ esp_err_t kct_cnc_motion_run_hardware_steps(kct_cnc_motion *motion,
         if(result != ESP_OK) {
             break;
         }
+
         result = rmt_transmit(channel, encoder, &pulse, sizeof(pulse),
             &transmit_config);
         if(result != ESP_OK) {
             break;
         }
+
         result = rmt_tx_wait_all_done(channel, 1000);
         if(result != ESP_OK) {
             break;
@@ -131,8 +133,7 @@ cleanup:
     }
 
     // Return STEP to a low level so the older GPIO API is still usable.
-    if(gpio_set_direction(pin, GPIO_MODE_OUTPUT) != ESP_OK ||
-        gpio_set_level(pin, 0) != ESP_OK) {
+    if(gpio_set_direction(pin, GPIO_MODE_OUTPUT) != ESP_OK ||gpio_set_level(pin, 0) != ESP_OK) {
         result = ESP_FAIL;
     }
 

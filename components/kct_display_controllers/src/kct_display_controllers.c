@@ -390,10 +390,8 @@ esp_err_t kct_display_controllers_set_fast_qspi_transfers(
 /// @brief Borrow a reusable DMA buffer instead of allocating one per stream.
 /// @details The mutex excludes concurrent drawing while the pointer changes.
 /// The caller must allocate and retain the memory for the documented lifetime.
-esp_err_t kct_display_controllers_set_qspi_scratch_buffer(
-    kct_display_controllers *display,
-    uint8_t *buffer,
-    size_t capacity)
+esp_err_t kct_display_controllers_set_qspi_scratch_buffer(kct_display_controllers *display,
+    uint8_t *buffer, size_t capacity)
 {
     if(display == NULL || !display->initialized) {
         return ESP_ERR_INVALID_STATE;
@@ -403,8 +401,8 @@ esp_err_t kct_display_controllers_set_qspi_scratch_buffer(
         return ESP_ERR_NOT_SUPPORTED;
     }
 
-    // A borrowed pointer must be DMA-capable; the SPI driver must never be
-    // given a caller's ordinary or external-only memory as a DMA buffer.
+    // A borrowed pointer must be DMA-capable; the SPI driver must never be given a caller's
+    // ordinary or external-only memory as a DMA buffer.
     if(buffer != NULL &&
         (capacity < 512u || !esp_ptr_dma_capable(buffer))) {
         return ESP_ERR_INVALID_ARG;
@@ -423,6 +421,7 @@ esp_err_t kct_display_controllers_set_qspi_scratch_buffer(
         // Restoring the automatic path is best effort under memory pressure.
         (void)kct_display_controllers_qspi_prepare_fast_buffers(display);
     }
+
     return kct_display_controllers_unlock(display, ESP_OK);
 }
 
@@ -462,8 +461,7 @@ esp_err_t kct_display_controllers_deinitialize(kct_display_controllers *display)
         display->backlight_enabled = false;
     }
 
-    operation_result = kct_display_controllers_unlock(display,
-        operation_result);
+    operation_result = kct_display_controllers_unlock(display, operation_result);
     if(operation_result == ESP_OK) {
         vSemaphoreDelete(display->transaction_mutex);
         display->transaction_mutex = NULL;
@@ -480,10 +478,8 @@ static esp_err_t kct_display_controllers_write_command_locked(
     kct_display_controllers *display, uint8_t command)
 {
     esp_err_t result = display->configuration.bus ==
-        KCT_DISPLAY_CONTROLLERS_BUS_RGB
-        ? ESP_ERR_NOT_SUPPORTED :
-            kct_display_controllers_protocol_write_command(display, command,
-                NULL, 0u);
+        KCT_DISPLAY_CONTROLLERS_BUS_RGB ? ESP_ERR_NOT_SUPPORTED :
+        kct_display_controllers_protocol_write_command(display, command, NULL, 0u);
     if(result == ESP_OK && display->configuration.bus ==
         KCT_DISPLAY_CONTROLLERS_BUS_QSPI) {
         display->qspi_last_command = command;
@@ -551,10 +547,7 @@ static esp_err_t kct_display_controllers_set_address_window_locked(
     address_bytes[2] = (x_end >> 8u);
     address_bytes[3] = x_end;
     operation_result = kct_display_controllers_protocol_write_command(
-        display,
-        0x2Au,
-        address_bytes,
-        sizeof(address_bytes));
+        display, 0x2Au, address_bytes, sizeof(address_bytes));
 
     if(operation_result != ESP_OK) {
         return operation_result;
@@ -570,12 +563,8 @@ static esp_err_t kct_display_controllers_set_address_window_locked(
     return operation_result;
 }
 
-esp_err_t kct_display_controllers_set_address_window(
-    kct_display_controllers *display,
-    uint16_t x_start,
-    uint16_t y_start,
-    uint16_t x_end,
-    uint16_t y_end)
+esp_err_t kct_display_controllers_set_address_window(kct_display_controllers *display,
+    uint16_t x_start, uint16_t y_start, uint16_t x_end, uint16_t y_end)
 {
     if(display == NULL || !display->initialized ||
         x_start > x_end || y_start > y_end ||
@@ -604,11 +593,8 @@ esp_err_t kct_display_controllers_set_address_window(
 /// @param y_position Pixel row.
 /// @param rgb565_colour Pixel colour in RGB565 format.
 /// @return ESP_OK or an argument/GPIO operation error.
-esp_err_t kct_display_controllers_write_pixel(
-    kct_display_controllers *display,
-    uint16_t x_position,
-    uint16_t y_position,
-    uint16_t rgb565_colour)
+esp_err_t kct_display_controllers_write_pixel(kct_display_controllers *display,
+    uint16_t x_position, uint16_t y_position, uint16_t rgb565_colour)
 {
     uint8_t colour_bytes[2];
 
@@ -637,6 +623,7 @@ esp_err_t kct_display_controllers_write_pixel(
         y_position >= display->active_height_pixels) {
         return kct_display_controllers_unlock(display, ESP_ERR_INVALID_ARG);
     }
+
     operation_result = kct_display_controllers_set_address_window_locked(
         display, x_position, y_position, x_position, y_position);
     if(operation_result == ESP_OK) {
@@ -654,8 +641,7 @@ esp_err_t kct_display_controllers_write_pixel(
     return kct_display_controllers_unlock(display, operation_result);
 }
 
-/// @brief Fill an inclusive rectangle using a single address-window
-/// transaction.
+/// @brief Fill an inclusive rectangle using a single address-window transaction.
 /// @param display Initialised display instance.
 /// @param x_start Inclusive first column.
 /// @param y_start Inclusive first row.
@@ -663,13 +649,8 @@ esp_err_t kct_display_controllers_write_pixel(
 /// @param y_end Inclusive final row.
 /// @param rgb565_colour Fill colour in RGB565 format.
 /// @return ESP_OK or an argument/GPIO operation error.
-esp_err_t kct_display_controllers_fill_rectangle(
-    kct_display_controllers *display,
-    uint16_t x_start,
-    uint16_t y_start,
-    uint16_t x_end,
-    uint16_t y_end,
-    uint16_t rgb565_colour)
+esp_err_t kct_display_controllers_fill_rectangle(kct_display_controllers *display, uint16_t x_start,
+    uint16_t y_start, uint16_t x_end, uint16_t y_end, uint16_t rgb565_colour)
 {
     if(display == NULL || !display->initialized) {
         return ESP_ERR_INVALID_STATE;
@@ -697,6 +678,7 @@ esp_err_t kct_display_controllers_fill_rectangle(
         y_end >= display->active_height_pixels) {
         return kct_display_controllers_unlock(display, ESP_ERR_INVALID_ARG);
     }
+
     operation_result = kct_display_controllers_set_address_window_locked(
         display, x_start, y_start, x_end, y_end);
     if(operation_result == ESP_OK) {
@@ -708,11 +690,8 @@ esp_err_t kct_display_controllers_fill_rectangle(
         return kct_display_controllers_unlock(display, operation_result);
     }
 
-    uint32_t pixel_count =
-        (x_end - x_start + 1u) *
-        (y_end - y_start + 1u);
-    operation_result = kct_display_controllers_protocol_fill(display,
-        rgb565_colour, pixel_count);
+    uint32_t pixel_count = (x_end - x_start + 1u) * (y_end - y_start + 1u);
+    operation_result = kct_display_controllers_protocol_fill(display, rgb565_colour, pixel_count);
     return kct_display_controllers_unlock(display, operation_result);
 }
 
@@ -733,12 +712,12 @@ esp_err_t kct_display_controllers_set_rotation(kct_display_controllers
     if(operation_result != ESP_OK) {
         return operation_result;
     }
+
     if(display->rgb_framebuffer_leased) {
         return kct_display_controllers_unlock(display, ESP_ERR_INVALID_STATE);
     }
 
-    operation_result = kct_display_controllers_chip_set_rotation(display,
-        rotation);
+    operation_result = kct_display_controllers_chip_set_rotation(display, rotation);
     if(operation_result != ESP_OK) {
         return kct_display_controllers_unlock(display, operation_result);
     }
@@ -762,14 +741,12 @@ esp_err_t kct_display_controllers_set_rotation(kct_display_controllers
 
 /// @brief Read the display geometry from its current rotation without
 /// allocating.
-esp_err_t kct_display_controllers_get_dimensions(
-    const kct_display_controllers *display,
-    uint16_t *width_pixels,
-    uint16_t *height_pixels)
+esp_err_t kct_display_controllers_get_dimensions(const kct_display_controllers *display,
+    uint16_t *width_pixels, uint16_t *height_pixels)
 {
     if(display == NULL || !display->initialized ||
         width_pixels == NULL || height_pixels == NULL) {
-        return ESP_ERR_INVALID_ARG;
+            return ESP_ERR_INVALID_ARG;
     }
 
     *width_pixels = display->active_width_pixels;
@@ -789,6 +766,7 @@ esp_err_t kct_display_controllers_draw_rgb565(
     if(display == NULL || !display->initialized) {
         return ESP_ERR_INVALID_STATE;
     }
+
     if(pixels == NULL || x_start > x_end || y_start > y_end ||
         x_end >= display->active_width_pixels ||
         y_end >= display->active_height_pixels) {
@@ -802,6 +780,7 @@ esp_err_t kct_display_controllers_draw_rgb565(
     if(height > SIZE_MAX / width) {
         return ESP_ERR_INVALID_SIZE;
     }
+
     const size_t count = width * height;
     if(count > pixel_capacity) {
         return ESP_ERR_INVALID_SIZE;
@@ -823,14 +802,12 @@ esp_err_t kct_display_controllers_draw_rgb565(
             // RGB panels copy this packed image to their framebuffer.
             // Their end coordinates are exclusive, unlike the KCT API.
             result = esp_lcd_panel_draw_bitmap(display->rgb_panel,
-                x_start, y_start, (int)x_end + 1, (int)y_end + 1,
-                pixels);
+                x_start, y_start, (int)x_end + 1, (int)y_end + 1, pixels);
         }
         return kct_display_controllers_unlock(display, result);
     }
 
-    result = kct_display_controllers_set_address_window_locked(display,
-        x_start, y_start, x_end, y_end);
+    result = kct_display_controllers_set_address_window_locked(display, x_start, y_start, x_end, y_end);
     if(result == ESP_OK) {
         result = kct_display_controllers_write_command_locked(display, 0x2Cu);
     }
@@ -840,12 +817,10 @@ esp_err_t kct_display_controllers_draw_rgb565(
 
     if(display->configuration.bus == KCT_DISPLAY_CONTROLLERS_BUS_QSPI) {
         // QSPI requires one continuous pixel stream and one CS window.
-        result = kct_display_controllers_qspi_write_rgb565(display, pixels,
-            count);
+        result = kct_display_controllers_qspi_write_rgb565(display, pixels, count);
     } else if(display->configuration.bus ==
         KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI) {
-        result = kct_display_controllers_spi_write_rgb565(display, pixels,
-            count);
+        result = kct_display_controllers_spi_write_rgb565(display, pixels, count);
     } else {
         // Serial display controllers expect network-order RGB565 bytes.
         // A short stack block avoids heap use and respects buffer ownership.
@@ -861,8 +836,7 @@ esp_err_t kct_display_controllers_draw_rgb565(
                 wire_pixels[2u * i] = (uint8_t)(colour >> 8u);
                 wire_pixels[2u * i + 1u] = (uint8_t)colour;
             }
-            result = kct_display_controllers_protocol_write_data(display,
-                wire_pixels, chunk * 2u);
+            result = kct_display_controllers_protocol_write_data(display, wire_pixels, chunk * 2u);
             offset += chunk;
         }
     }
@@ -874,17 +848,25 @@ esp_err_t kct_display_controllers_transfer_submit(kct_display_controllers *displ
     uint16_t x_start, uint16_t y_start, uint16_t x_end, uint16_t y_end,
     const uint8_t *wire_pixels, size_t wire_bytes, kct_display_controllers_transfer *transfer)
 {
-    if(display == NULL || !display->initialized) return ESP_ERR_INVALID_STATE;
+    if(display == NULL || !display->initialized) {
+        return ESP_ERR_INVALID_STATE;
+    }
+
     esp_err_t result = kct_display_controllers_lock(display);
-    if(result != ESP_OK) return result;
+    if(result != ESP_OK) {
+        return result;
+    }
+
     const bool qspi = display->configuration.bus == KCT_DISPLAY_CONTROLLERS_BUS_QSPI;
     if(!qspi && display->configuration.bus != KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI) {
         return kct_display_controllers_unlock(display, ESP_ERR_NOT_SUPPORTED);
     }
+
     if(transfer == NULL || wire_pixels == NULL || x_start > x_end || y_start > y_end ||
         x_end >= display->active_width_pixels || y_end >= display->active_height_pixels) {
         return kct_display_controllers_unlock(display, ESP_ERR_INVALID_ARG);
     }
+
     size_t count;
     size_t bytes;
     if(__builtin_mul_overflow((size_t)x_end - x_start + 1u,
@@ -892,6 +874,7 @@ esp_err_t kct_display_controllers_transfer_submit(kct_display_controllers *displ
         __builtin_mul_overflow(count, (size_t)2u, &bytes) || bytes != wire_bytes) {
         return kct_display_controllers_unlock(display, ESP_ERR_INVALID_SIZE);
     }
+
     result = qspi ?
         kct_display_controllers_qspi_async_validate(display, wire_pixels, wire_bytes) :
         kct_display_controllers_spi_async_validate(display, wire_pixels, wire_bytes);
@@ -901,22 +884,25 @@ esp_err_t kct_display_controllers_transfer_submit(kct_display_controllers *displ
         result = kct_display_controllers_set_address_window_locked(display,
             x_start, y_start, x_end, y_end);
     }
+
     if(result == ESP_OK) {
         result = kct_display_controllers_write_command_locked(display, 0x2Cu);
         display->qspi_command_issued = false;
     }
+
     if(result == ESP_OK) {
         result = qspi ?
             kct_display_controllers_qspi_async_submit(display, wire_pixels, wire_bytes, transfer) :
             kct_display_controllers_spi_async_submit(display, wire_pixels, wire_bytes, transfer);
     }
+
     return kct_display_controllers_unlock(display, result);
 }
 
-esp_err_t kct_display_controllers_transfer_wait(kct_display_controllers *display,
-    TickType_t timeout_ticks)
+esp_err_t kct_display_controllers_transfer_wait(kct_display_controllers *display, TickType_t timeout_ticks)
 {
     esp_err_t result = kct_display_controllers_lock_raw(display);
+
     if(result != ESP_OK) return result;
     if(display->async_transfer == NULL) {
         result = ESP_ERR_INVALID_STATE;
@@ -925,6 +911,7 @@ esp_err_t kct_display_controllers_transfer_wait(kct_display_controllers *display
     } else {
         result = kct_display_controllers_qspi_async_wait(display, timeout_ticks);
     }
+
     return kct_display_controllers_unlock(display, result);
 }
 
@@ -934,12 +921,17 @@ esp_err_t kct_display_controllers_transfer_cancel(kct_display_controllers *displ
     return kct_display_controllers_transfer_wait(display, timeout_ticks);
 }
 
-esp_err_t kct_display_controllers_transfer_is_pending(kct_display_controllers *display,
-    bool *pending)
+esp_err_t kct_display_controllers_transfer_is_pending(kct_display_controllers *display, bool *pending)
 {
-    if(pending == NULL) return ESP_ERR_INVALID_ARG;
+    if(pending == NULL) {
+        return ESP_ERR_INVALID_ARG;
+    }
+
     esp_err_t result = kct_display_controllers_lock_raw(display);
-    if(result != ESP_OK) return result;
+    if(result != ESP_OK) {
+        return result;
+    }
+
     *pending = display->async_transfer != NULL;
     return kct_display_controllers_unlock(display, ESP_OK);
 }

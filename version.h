@@ -19,7 +19,7 @@ static uint16_t const version_major = 2026u;
 static uint16_t const version_minor = 12u;
 
 /// @brief Framework revision number within the current year and month.
-static uint16_t const version_bugfix = 5u;
+static uint16_t const version_bugfix = 8u;
 
 /// @brief Development-team iteration within the framework revision.
 static uint16_t const version_development_team_quirking = 0u;

@@ -145,6 +145,7 @@ bool kct_device_configuration_yaml_next(
             reader->valid = false;
             return false;
         }
+
         size_t indentation = 0u;
         while(reader->line[indentation] == ' ' || reader->line[indentation] ==
             '\t') {
@@ -184,6 +185,7 @@ bool kct_device_configuration_yaml_next(
                 reader->valid = false;
                 return false;
             }
+
             if(strlen(key) >=
                 KCT_DEVICE_CONFIGURATION_YAML_SECTION_NAME_CAPACITY ||
                 reader->section_count >=
@@ -480,13 +482,16 @@ bool kct_device_configuration_yaml_finish_output(
     if(output == NULL || path == NULL) {
         return false;
     }
+
     if(fclose(output) != 0) {
         success = false;
     }
+
     if(!success) {
         remove(path);
         fprintf(stderr, "Failed while writing generated C source '%s'\n", path);
     }
+
     return success;
 }
 

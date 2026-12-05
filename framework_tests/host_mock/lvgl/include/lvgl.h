@@ -162,8 +162,9 @@ void lv_obj_set_style_transform_rotation(lv_obj_t *object,
     int32_t rotation, int part);
 void lv_obj_set_style_text_color(lv_obj_t *object,
     lv_color_t colour, int part);
-void lv_obj_remove_flag(lv_obj_t *object, int flag);
-void lv_obj_add_flag(lv_obj_t *object, int flag);
+void lv_obj_set_scrollable(lv_obj_t *object, bool enabled);
+void lv_obj_set_clickable(lv_obj_t *object, bool enabled);
+void lv_obj_set_hidden(lv_obj_t *object, bool enabled);
 void lv_obj_set_scroll_dir(lv_obj_t *object, int direction);
 void lv_obj_set_scrollbar_mode(lv_obj_t *object, int mode);
 void lv_obj_add_state(lv_obj_t *object, int state);

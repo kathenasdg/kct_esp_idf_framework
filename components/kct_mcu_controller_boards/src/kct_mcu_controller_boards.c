@@ -17,8 +17,7 @@
 #include "kct_device_configuration_gpio.h"
 #include "kct_device_configuration.h"
 
-/// @brief Checks whether a GPIO value falls inside the GPIO range exposed by
-/// the active ESP-IDF target.
+/// @brief Checks whether a GPIO value falls inside the GPIO range exposed by active ESP-IDF target.
 bool kct_mcu_controller_boards_gpio_number_is_valid(gpio_num_t gpio_number)
 {
     return gpio_number >= 0 && gpio_number < GPIO_NUM_MAX;
@@ -33,8 +32,7 @@ static bool kct_mcu_controller_boards_optional_gpio_is_valid(
         gpio_number, microcontroller_chip, false);
 }
 
-/// @brief Validates every logical, peripheral, and fixed onboard GPIO
-/// assignment.
+/// @brief Validates every logical, peripheral, and fixed onboard GPIO assignment.
 static bool kct_mcu_controller_boards_configuration_is_valid(
     const kct_device_configuration_mcu_controller_boards_build_configuration
         *configuration)
@@ -104,9 +102,8 @@ static bool kct_mcu_controller_boards_configuration_is_valid(
 }
 
 /// @brief Evaluate all assigned GPIOs against real target pad availability.
-/// @details Board header aliases and peripheral labels may intentionally refer
-/// to the same physical pin; distinctness is checked by the profile-pair
-/// validator.
+/// @details Board header aliases and peripheral labels may intentionally refer to the same physical
+/// pin; distinctness is checked by the profile-pair validator.
 static bool kct_mcu_controller_boards_runtime_gpio_is_valid(
     const kct_device_configuration_mcu_controller_boards_build_configuration
         *profile)
@@ -176,8 +173,7 @@ static bool kct_mcu_controller_boards_runtime_gpio_is_valid(
     return true;
 }
 
-/// @brief Cross-check physical resources against the YAML's explicitly stated
-/// minima.
+/// @brief Cross-check physical resources against the YAML's explicitly stated minima.
 esp_err_t kct_mcu_controller_boards_verify_hardware(
     const kct_esp_microcontrollers_snapshot *snapshot,
     kct_mcu_controller_boards_hardware_report *report)
@@ -294,8 +290,7 @@ esp_err_t kct_mcu_controller_boards_get_hardware_report(
     return ESP_OK;
 }
 
-/// @brief Allow a trusted, explicit board-ID probe to strengthen identity
-/// evidence.
+/// @brief Allow a trusted, explicit board-ID probe to strengthen identity evidence.
 esp_err_t kct_mcu_controller_boards_verify_board_identity(
     kct_mcu_controller_boards *board,
     kct_mcu_controller_boards_identity_probe_function probe)
@@ -346,8 +341,7 @@ esp_err_t kct_mcu_controller_boards_verify_board_identity(
     return ESP_OK;
 }
 
-/// @brief Format a short result without conflating silicon compatibility with
-/// board identity.
+/// @brief Format a short result without conflating silicon compatibility with board identity.
 esp_err_t kct_mcu_controller_boards_format_hardware_report(
     const kct_mcu_controller_boards_hardware_report *report,
     char *buffer,
@@ -397,8 +391,7 @@ esp_err_t kct_mcu_controller_boards_format_hardware_report(
     return written_length >= capacity ? ESP_ERR_INVALID_SIZE : ESP_OK;
 }
 
-/// @brief Initialises the caller-owned board from the selected YAML-generated
-/// build configuration.
+/// @brief Initialises the caller-owned board from the selected YAML-generated build configuration.
 esp_err_t kct_mcu_controller_boards_initialize_with_companion_storage(
     kct_mcu_controller_boards *board,
     kct_esp_microcontrollers_device_snapshot *companion_storage)
@@ -481,8 +474,7 @@ esp_err_t kct_mcu_controller_boards_initialize(kct_mcu_controller_boards *board)
         NULL);
 }
 
-/// @brief Resolves one UNO-style digital pin to its configured ESP-IDF GPIO
-/// number.
+/// @brief Resolves one UNO-style digital pin to its configured ESP-IDF GPIO number.
 esp_err_t kct_mcu_controller_boards_get_digital_gpio(
     const kct_mcu_controller_boards *board,
     uint8_t digital_pin_number,
@@ -505,8 +497,7 @@ esp_err_t kct_mcu_controller_boards_get_digital_gpio(
     return ESP_OK;
 }
 
-/// @brief Resolves one UNO-style analogue pin to its configured ESP-IDF GPIO
-/// number.
+/// @brief Resolves one UNO-style analogue pin to its configured ESP-IDF GPIO number.
 esp_err_t kct_mcu_controller_boards_get_analog_gpio(
     const kct_mcu_controller_boards *board,
     uint8_t analog_pin_number,
@@ -551,8 +542,7 @@ esp_err_t kct_mcu_controller_boards_get_fixed_gpio(
     return ESP_OK;
 }
 
-/// @brief Reconstructs a microcontroller snapshot from retained primary and
-/// optional companion data.
+/// @brief Reconstructs a microcontroller snapshot from retained primary and optional companion data.
 /// @details Without an optional companion output record the returned snapshot
 /// contains only the primary processor, even if a companion was discovered.
 esp_err_t kct_mcu_controller_boards_get_microcontroller_snapshot(
@@ -593,8 +583,7 @@ esp_err_t kct_mcu_controller_boards_get_microcontroller_snapshot(
     return ESP_OK;
 }
 
-/// @brief Clear application-owned board metadata without releasing borrowed
-/// resources.
+/// @brief Clear application-owned board metadata without releasing borrowed resources.
 esp_err_t kct_mcu_controller_boards_deinitialize(kct_mcu_controller_boards
     *board)
 {

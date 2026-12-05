@@ -27,8 +27,8 @@ static bool kct_motion_within_limits(const kct_motion_control *control,
 /// @brief Clear a planned movement without changing the motor output.
 static void kct_motion_discard_movements(kct_motion_control *control)
 {
-    // The queue owns no external memory. Clearing its counters makes
-    // every old movement unreachable without a separate free operation.
+    // The queue owns no external memory. Clearing its counters makes every old movement unreachable
+    // without a separate free operation.
     control->queue_head = 0;
     control->queue_count = 0;
     control->segment_active = false;
@@ -38,8 +38,8 @@ static void kct_motion_discard_movements(kct_motion_control *control)
 static esp_err_t kct_motion_latch_fault(kct_motion_control *control,
     esp_err_t reason)
 {
-    // Latch the fault first, so no later call can accept another move.
-    // Software cannot guarantee power removal if the driver fails.
+    // Latch the fault first, so no later call can accept another move. Software cannot guarantee
+    // power removal if the driver fails.
     control->state = KCT_MOTION_STATE_FAULT;
     control->calibrated = false;
     control->clock_started = false;
@@ -53,8 +53,8 @@ static esp_err_t kct_motion_latch_fault(kct_motion_control *control,
 /// @brief Return the end of the last queued or running movement.
 static const int32_t *kct_motion_last_pose(const kct_motion_control *control)
 {
-    // New moves are relative to the end of the existing plan, not
-    // the joint position partway through a running move.
+    // New moves are relative to the end of the existing plan, not the joint position partway
+    // through a running move.
     if(control->queue_count > 0) {
         size_t last = (control->queue_head + control->queue_count - 1u) %
             control->queue_capacity;
@@ -68,10 +68,9 @@ static const int32_t *kct_motion_last_pose(const kct_motion_control *control)
 }
 
 /// @brief Check the complete segment with bounded integer arithmetic.
-/// @details The quintic curve reaches 1.875 times average speed and at
-/// most 5.774 times distance over time squared for acceleration.
-/// The integer acceleration factor 5.774 is deliberately rounded up.
-/// This can reject a borderline move but cannot approve an unsafe one.
+/// @details The quintic curve reaches 1.875 times average speed and at most 5.774 times distance
+/// over time squared for acceleration. The integer acceleration factor 5.774 is deliberately
+/// rounded up. This can reject a borderline move but cannot approve an unsafe one.
 /// This shared check is also used for both halves of a biped step.
 esp_err_t kct_motion_validate_segment(const kct_motion_control *control,
     const int32_t *start, const int32_t *destination,
@@ -91,8 +90,8 @@ esp_err_t kct_motion_validate_segment(const kct_motion_control *control,
             return ESP_ERR_INVALID_ARG;
         }
 
-        // Work with the exact integer endpoints. There is no rounding
-        // ambiguity between the public API and the motion scheduler.
+        // Work with the exact integer endpoints. There is no rounding ambiguity between the public
+        // API and the motion scheduler.
         int64_t change = (int64_t)to - (int64_t)from;
         if(change < 0) {
             change = -change;
@@ -101,10 +100,9 @@ esp_err_t kct_motion_validate_segment(const kct_motion_control *control,
             continue;
         }
 
-        // The peak quintic velocity is 1.875 times the mean velocity.
-        // The peak acceleration factor 5.774 is conservatively rounded
-        // above its exact value. These products fit signed 64-bit integers
-        // within the documented joint bounds and maximum duration.
+        // The peak quintic velocity is 1.875 times the mean velocity. The peak acceleration factor
+        // 5.774 is conservatively rounded above its exact value. These products fit signed 64-bit
+        // integers within the documented joint bounds and maximum duration.
         int64_t speed = control->joints[index]
             .maximum_speed_millidegrees_per_second;
         int64_t acceleration = control->joints[index]
@@ -121,9 +119,9 @@ esp_err_t kct_motion_validate_segment(const kct_motion_control *control,
 }
 
 /// @brief Calculate the quintic fraction with 20 binary decimal places.
-/// @details All intermediate products fit signed 64-bit integers. At the
-/// deadline the function returns the exact final fraction, not a rounded
-/// value. This function performs no heap allocation or floating maths.
+/// @details All intermediate products fit signed 64-bit integers. At the deadline the function
+/// returns the exact final fraction, not a rounded value. This function performs no heap allocation
+/// or floating maths.
 static uint32_t kct_motion_smooth_fraction(uint32_t elapsed,
     uint32_t duration, uint64_t reciprocal)
 {
@@ -131,14 +129,17 @@ static uint32_t kct_motion_smooth_fraction(uint32_t elapsed,
     if(elapsed >= duration) {
         return scale;
     }
-    // reciprocal = floor(2^40 / duration). For elapsed < duration,
-    // the product is below 2^40 and the candidate is at most one low.
+
+    // reciprocal = floor(2^40 / duration). For elapsed < duration, the product is below 2^40 and
+    // the candidate is at most one low.
     uint64_t time = ((uint64_t)elapsed * reciprocal) >> 20u;
-    if((time + 1u) * duration <= ((uint64_t)elapsed << 20u)) time++;
+    if((time + 1u) * duration <= ((uint64_t)elapsed << 20u)) {
+        time++;
+    }
+
     uint64_t squared = (time * time) >> 20u;
     uint64_t cubed = (squared * time) >> 20u;
-    int64_t bracket = 10 * (int64_t)scale - 15 * (int64_t)time +
-        6 * (int64_t)squared;
+    int64_t bracket = 10 * (int64_t)scale - 15 * (int64_t)time + 6 * (int64_t)squared;
     int64_t fraction = (int64_t)cubed * bracket / scale;
     if(fraction < 0) {
         return 0u;
@@ -185,13 +186,11 @@ static esp_err_t kct_motion_enqueue(kct_motion_control *control,
         return result;
     }
 
-    // The queue is a ring buffer: it cannot grow or allocate memory
-    // during a timed movement. It is written only after validation.
-    size_t tail = (control->queue_head + control->queue_count) %
-        control->queue_capacity;
+    // The queue is a ring buffer: it cannot grow or allocate memory during a timed movement. It is
+    // written only after validation.
+    size_t tail = (control->queue_head + control->queue_count) % control->queue_capacity;
     kct_motion_segment *segment = &control->queue[tail];
-    memcpy(segment->destination_millidegrees, destination,
-        control->joint_count * sizeof(int32_t));
+    memcpy(segment->destination_millidegrees, destination, control->joint_count * sizeof(int32_t));
     segment->duration_milliseconds = duration_milliseconds;
     segment->required_support = required_support;
     segment->check_support = check_support;
@@ -207,14 +206,12 @@ static esp_err_t kct_motion_enqueue(kct_motion_control *control,
 static void kct_motion_copy_last(const kct_motion_control *control,
     int32_t *destination)
 {
-    memcpy(destination, kct_motion_last_pose(control),
-        control->joint_count * sizeof(int32_t));
+    memcpy(destination, kct_motion_last_pose(control), control->joint_count * sizeof(int32_t));
 }
 
 esp_err_t kct_motion_control_initialize(kct_motion_control *control,
     const kct_motion_joint_configuration *joints, size_t joint_count,
-    kct_motion_write_joint write_joint,
-    kct_motion_enable_drives enable_drives,
+    kct_motion_write_joint write_joint, kct_motion_enable_drives enable_drives,
     kct_motion_disable_drives disable_drives)
 {
     return kct_motion_control_initialize_with_queue_capacity(control, joints,
@@ -222,18 +219,16 @@ esp_err_t kct_motion_control_initialize(kct_motion_control *control,
         KCT_MOTION_DEFAULT_QUEUE_CAPACITY);
 }
 
-esp_err_t kct_motion_control_initialize_with_queue_capacity(
-    kct_motion_control *control,
+esp_err_t kct_motion_control_initialize_with_queue_capacity(kct_motion_control *control,
     const kct_motion_joint_configuration *joints, size_t joint_count,
-    kct_motion_write_joint write_joint,
-    kct_motion_enable_drives enable_drives,
+    kct_motion_write_joint write_joint, kct_motion_enable_drives enable_drives,
     kct_motion_disable_drives disable_drives, size_t queue_capacity)
 {
     if(control == NULL || joints == NULL || write_joint == NULL ||
         enable_drives == NULL || disable_drives == NULL || joint_count == 0 ||
         joint_count > KCT_MOTION_MAX_JOINTS || queue_capacity < 2u ||
         queue_capacity > KCT_MOTION_QUEUE_LENGTH) {
-        return ESP_ERR_INVALID_ARG;
+            return ESP_ERR_INVALID_ARG;
     }
 
     if(control->state != KCT_MOTION_STATE_UNINITIALISED) {
@@ -250,8 +245,7 @@ esp_err_t kct_motion_control_initialize_with_queue_capacity(
             joint->maximum_speed_millidegrees_per_second <= 0 ||
             joint->maximum_speed_millidegrees_per_second > 1000000000 ||
             joint->maximum_acceleration_millidegrees_per_second_squared <= 0 ||
-            joint->maximum_acceleration_millidegrees_per_second_squared >
-                1000000000 ||
+            joint->maximum_acceleration_millidegrees_per_second_squared > 1000000000 ||
             joint->permitted_tracking_error_millidegrees < 0 ||
             joint->part < KCT_MOTION_PART_HAND ||
             joint->part > KCT_MOTION_PART_BODY ||
@@ -259,24 +253,23 @@ esp_err_t kct_motion_control_initialize_with_queue_capacity(
             joint->side > KCT_MOTION_SIDE_BOTH ||
             joint->location < KCT_MOTION_JOINT_UNSPECIFIED ||
             joint->location > KCT_MOTION_JOINT_TOE) {
-            return ESP_ERR_INVALID_ARG;
+                return ESP_ERR_INVALID_ARG;
         }
     }
 
-    // Lay out every aligned segment first, followed by the joint records
-    // and joint-count-sized position arrays (three working, one active,
-    // and the requested number of queued poses). One allocation is needed.
+    // Lay out every aligned segment first, followed by the joint records and joint-count-sized
+    // position arrays (three working, one active, and the requested number of queued poses). One
+    // allocation is needed.
     const size_t segments = queue_capacity;
     const size_t header_bytes = segments * sizeof(kct_motion_segment);
-    const size_t joint_bytes = joint_count *
-        sizeof(kct_motion_joint_configuration);
+    const size_t joint_bytes = joint_count * sizeof(kct_motion_joint_configuration);
     const size_t positions = 4u + segments;
     const size_t angles_bytes = joint_count * positions * sizeof(int32_t);
-    uint8_t *storage = calloc(1u, header_bytes + joint_bytes +
-        angles_bytes);
+    uint8_t *storage = calloc(1u, header_bytes + joint_bytes + angles_bytes);
     if(storage == NULL) {
         return ESP_ERR_NO_MEM;
     }
+
     // Do not commit or change the controller if disabling the driver fails.
     esp_err_t result = disable_drives();
     if(result != ESP_OK) {
@@ -288,8 +281,7 @@ esp_err_t kct_motion_control_initialize_with_queue_capacity(
     control->storage = storage;
     control->queue = (kct_motion_segment *)storage;
     control->queue_capacity = segments;
-    control->joints = (kct_motion_joint_configuration *)(storage +
-        header_bytes);
+    control->joints = (kct_motion_joint_configuration *)(storage + header_bytes);
     int32_t *angles = (int32_t *)(storage + header_bytes + joint_bytes);
     control->current_millidegrees = angles;
     angles += joint_count;
@@ -305,7 +297,6 @@ esp_err_t kct_motion_control_initialize_with_queue_capacity(
     }
     memcpy(control->joints, joints, joint_bytes);
     control->joint_count = joint_count;
-
     control->write_joint = write_joint;
     control->enable_drives = enable_drives;
     control->disable_drives = disable_drives;
@@ -326,8 +317,8 @@ esp_err_t kct_motion_control_set_feedback(kct_motion_control *control,
         return ESP_ERR_INVALID_STATE;
     }
 
-    // Sensor callbacks are optional. No sensor is polled here.
-    // The same application task calls them during later updates.
+    // Sensor callbacks are optional. No sensor is polled here. The same application task calls
+    // them during later updates.
     control->read_joint = read_joint;
     control->read_support = read_support;
 
@@ -366,10 +357,9 @@ esp_err_t kct_motion_control_set_current_pose(kct_motion_control *control,
         }
     }
 
-    // These positions must come from an independent calibration. The
-    // controller never guesses the physical starting position.
-    memcpy(control->current_millidegrees, measured_millidegrees,
-        count * sizeof(int32_t));
+    // These positions must come from an independent calibration. The controller never guesses the
+    // physical starting position.
+    memcpy(control->current_millidegrees, measured_millidegrees, count * sizeof(int32_t));
     control->calibrated = true;
     control->state = KCT_MOTION_STATE_DISARMED;
 
@@ -497,11 +487,10 @@ esp_err_t kct_motion_control_move_joint(kct_motion_control *control,
 }
 
 /// @brief Confirm that a discrete rate respects the joint safety limits.
-/// @details A rate also needs sufficient acceleration from rest over the
-/// first complete step. Physical motor drivers remain responsible for
-/// waveform timing and their own finer acceleration constraints.
-static bool kct_motion_step_rate_valid(const kct_motion_control *control,
-    size_t joint, uint32_t speed)
+/// @details A rate also needs sufficient acceleration from rest over the first complete step.
+/// Physical motor drivers remain responsible for waveform timing and their own finer acceleration
+/// constraints.
+static bool kct_motion_step_rate_valid(const kct_motion_control *control, size_t joint, uint32_t speed)
 {
     if(joint >= control->joint_count ||
         speed < KCT_MOTION_MIN_STEP_SPEED ||
@@ -575,23 +564,20 @@ esp_err_t kct_motion_control_move_joint_steps(
     int32_t destination[KCT_MOTION_MAX_JOINTS] = {0};
     kct_motion_copy_last(control, destination);
     int32_t from = destination[joint];
-    int64_t target = (int64_t)from +
-        (int64_t)signed_steps * KCT_MOTION_STEP_MILLIDEGREES;
+    int64_t target = (int64_t)from + (int64_t)signed_steps * KCT_MOTION_STEP_MILLIDEGREES;
     if(target < control->joints[joint].minimum_millidegrees ||
         target > control->joints[joint].maximum_millidegrees ||
         target < INT32_MIN || target > INT32_MAX) {
         return ESP_ERR_INVALID_ARG;
     }
     destination[joint] = (int32_t)target;
-    size_t tail = (control->queue_head + control->queue_count) %
-        control->queue_capacity;
+    size_t tail = (control->queue_head + control->queue_count) % control->queue_capacity;
     kct_motion_segment *segment = &control->queue[tail];
     // Reset metadata without discarding the slot's owned pose buffer.
     segment->duration_milliseconds = 0u;
     segment->required_support = KCT_MOTION_SUPPORT_NONE;
     segment->check_support = false;
-    memcpy(segment->destination_millidegrees, destination,
-        control->joint_count * sizeof(int32_t));
+    memcpy(segment->destination_millidegrees, destination, control->joint_count * sizeof(int32_t));
     segment->discrete_step_movement = true;
     segment->step_joint_index = joint;
     segment->signed_steps = signed_steps;
@@ -618,10 +604,8 @@ esp_err_t kct_motion_control_move_part(kct_motion_control *control,
     // Match configured joints in their original order. This allows
     // a simple hand or arm request without a second index table.
     for(size_t index = 0; index < control->joint_count; index++) {
-        if((part == KCT_MOTION_PART_BODY ||
-            control->joints[index].part == part) &&
-            (side == KCT_MOTION_SIDE_BOTH ||
-            control->joints[index].side == side)) {
+        if((part == KCT_MOTION_PART_BODY || control->joints[index].part == part) &&
+            (side == KCT_MOTION_SIDE_BOTH || control->joints[index].side == side)) {
             if(used >= count) {
                 return ESP_ERR_INVALID_ARG;
             }
@@ -638,8 +622,7 @@ esp_err_t kct_motion_control_move_part(kct_motion_control *control,
 }
 
 /// @brief Read expected support before and during a biped movement.
-static esp_err_t kct_motion_check_support(kct_motion_control *control,
-    kct_motion_support required)
+static esp_err_t kct_motion_check_support(kct_motion_control *control, kct_motion_support required)
 {
     if(control->read_support == NULL) {
         return ESP_ERR_INVALID_STATE;
@@ -670,10 +653,8 @@ static esp_err_t kct_motion_check_feedback(kct_motion_control *control)
             return ESP_ERR_INVALID_STATE;
         }
 
-        int32_t tolerance = control->joints[index]
-            .permitted_tracking_error_millidegrees;
-        int64_t difference = (int64_t)actual -
-            control->current_millidegrees[index];
+        int32_t tolerance = control->joints[index].permitted_tracking_error_millidegrees;
+        int64_t difference = (int64_t)actual - control->current_millidegrees[index];
         if(difference < 0) {
             difference = -difference;
         }
@@ -713,11 +694,9 @@ esp_err_t kct_motion_control_update(kct_motion_control *control,
         int32_t *active_pose = control->active_segment.destination_millidegrees;
         control->active_segment = control->queue[control->queue_head];
         control->active_segment.destination_millidegrees = active_pose;
-        memcpy(active_pose,
-            control->queue[control->queue_head].destination_millidegrees,
+        memcpy(active_pose, control->queue[control->queue_head].destination_millidegrees,
             control->joint_count * sizeof(int32_t));
-        control->queue_head = (control->queue_head + 1u) %
-            control->queue_capacity;
+        control->queue_head = (control->queue_head + 1u) % control->queue_capacity;
         control->queue_count--;
         memcpy(control->start_millidegrees, control->current_millidegrees,
             control->joint_count * sizeof(int32_t));
@@ -730,15 +709,13 @@ esp_err_t kct_motion_control_update(kct_motion_control *control,
         control->step_count_done = 0u;
         control->last_smooth_fraction = 0u;
         const uint32_t duration = control->active_segment.duration_milliseconds;
-        control->segment_reciprocal = duration == 0u ? 0u :
-            (UINT64_C(1) << 40u) / duration;
+        control->segment_reciprocal = duration == 0u ? 0u : (UINT64_C(1) << 40u) / duration;
         control->segment_active = true;
         control->state = KCT_MOTION_STATE_MOVING;
     }
 
     if(control->segment_active && control->active_segment.check_support &&
-        kct_motion_check_support(control,
-            control->active_segment.required_support) != ESP_OK) {
+        kct_motion_check_support(control, control->active_segment.required_support) != ESP_OK) {
         control->updating = false;
 
         return kct_motion_latch_fault(control, ESP_ERR_INVALID_STATE);

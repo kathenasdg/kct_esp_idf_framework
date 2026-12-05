@@ -58,6 +58,7 @@ static void kct_lvgl_system_flush(lv_display_t *lvgl_display,
     if(KCT_LVGL_ASYNC_FLUSH && !ui->rgb_direct_rendering_enabled) {
         kct_lvgl_system_wait_for_flush(lvgl_display);
     }
+
     if(ui->last_error == ESP_OK) {
         if(area->x1 < 0 || area->y1 < 0 ||
             area->x2 < area->x1 || area->y2 < area->y1 ||
@@ -183,6 +184,7 @@ static esp_err_t kct_lvgl_system_release_lvgl_objects(kct_lvgl_system *ui)
 
     ui->draw_buffer_bytes = 0u;
     ui->rgb_direct_rendering_enabled = false;
+
     return ESP_OK;
 }
 

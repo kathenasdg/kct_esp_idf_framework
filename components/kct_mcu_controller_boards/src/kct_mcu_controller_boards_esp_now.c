@@ -23,16 +23,15 @@ esp_err_t kct_mcu_controller_boards_inspect_esp_now(
     memset(report, 0, sizeof(*report));
 
     const kct_device_configuration_mcu_controller_boards_build_configuration
-        *profile =
-        kct_device_configuration_get_mcu_controller_boards_build_profile();
+        *profile = kct_device_configuration_get_mcu_controller_boards_build_profile();
     if(profile == NULL) {
         return ESP_ERR_INVALID_STATE;
     }
 
     report->configured_support = profile->esp_now_support;
 
-    // The profile only describes expected hardware. It must not claim
-    // that Wi-Fi or ESP-NOW is running, even on a known ESP32-S3 board.
+    // The profile only describes expected hardware. It must not claim that Wi-Fi or ESP-NOW is
+    // running, even on a known ESP32-S3 board.
     return kct_esp_microcontrollers_inspect_esp_now(&report->runtime);
 }
 

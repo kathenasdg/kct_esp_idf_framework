@@ -44,8 +44,8 @@ typedef enum {
 } kct_storage_controllers_usb_lifecycle;
 
 /// @brief Settings for USB Host and filesystem registration.
-/// @details The mount point is borrowed and must outlive the driver.
-/// Powering the USB connector's 5 V VBUS rail is a hardware responsibility.
+/// @details The mount point is borrowed and must outlive the driver. Powering the USB connector's
+/// 5 V VBUS rail is a hardware responsibility.
 typedef struct {
     const char *mount_point; ///< Absolute VFS path, normally /usb.
     uint16_t worker_stack_size_bytes; ///< Worker task stack in bytes.
@@ -54,10 +54,9 @@ typedef struct {
 } kct_storage_controllers_usb_configuration;
 
 /// @brief Caller-owned USB service with a single removable drive.
-/// @details Initialise once. The worker detects and mounts a supported FAT
-/// USB drive without application polling. All state and file access are
-/// synchronised; no large transfer buffer is permanently retained here.
-/// Do not copy this structure while the service is running.
+/// @details Initialise once. The worker detects and mounts a supported FAT USB drive without
+/// application polling. All state and file access are synchronised; no large transfer buffer is
+/// permanently retained here. Do not copy this structure while the service is running.
 typedef struct {
     const char *mount_point; ///< Borrowed VFS mount path.
     SemaphoreHandle_t lock; ///< Protects mounted volume and file operations.
@@ -91,11 +90,11 @@ esp_err_t kct_storage_controllers_usb_get_default_configuration(
     kct_storage_controllers_usb_configuration *configuration);
 
 /// @brief Start automatic detection and mounting of one USB flash drive.
-/// @details A drive may be inserted before or after this call. Initialisation
-/// starts the USB service and returns without waiting for a drive. Check
-/// get_status() for MOUNTED before file I/O. The driver never formats media.
-/// @warning USB host-capable hardware must provide a protected 5 V VBUS rail.
-/// The native USB port cannot simultaneously serve as the USB serial console.
+/// @details A drive may be inserted before or after this call. Initialisation starts the USB
+/// service and returns without waiting for a drive. Check get_status() for MOUNTED before file
+/// I/O. The driver never formats media.
+/// @warning USB host-capable hardware must provide a protected 5 V VBUS rail. The native USB port
+/// cannot simultaneously serve as the USB serial console.
 esp_err_t kct_storage_controllers_usb_initialize(
     kct_storage_controllers_usb *storage);
 
@@ -109,47 +108,36 @@ kct_storage_controllers_usb_status kct_storage_controllers_usb_get_status(
     kct_storage_controllers_usb *storage);
 
 /// @brief Return the last USB error (ESP_OK if no error has occurred).
-esp_err_t kct_storage_controllers_usb_get_last_error(
-    kct_storage_controllers_usb *storage);
+esp_err_t kct_storage_controllers_usb_get_last_error(kct_storage_controllers_usb *storage);
 
 /// @brief Read shutdown progress without touching a deleted mutex.
-kct_storage_controllers_usb_lifecycle
-    kct_storage_controllers_usb_get_lifecycle(
+kct_storage_controllers_usb_lifecycle kct_storage_controllers_usb_get_lifecycle(
         const kct_storage_controllers_usb *storage);
 
 /// @brief Return the most recent cleanup failure, or ESP_OK.
-esp_err_t kct_storage_controllers_usb_get_cleanup_error(
-    const kct_storage_controllers_usb *storage);
+esp_err_t kct_storage_controllers_usb_get_cleanup_error(const kct_storage_controllers_usb *storage);
 
 /// @brief Return the borrowed mount path while a drive is available.
 /// @return The configured path or NULL if no drive is mounted.
-const char *kct_storage_controllers_usb_get_mount_point(
-    kct_storage_controllers_usb *storage);
+const char *kct_storage_controllers_usb_get_mount_point(kct_storage_controllers_usb *storage);
 
 /// @brief Write up to 64 KiB of text on the mounted USB drive.
 /// @details Oversized text cannot replace an existing file. Accepts one
 /// filename only, such as hello.txt, without slashes.
 /// Files are closed and flushed before this function returns.
-esp_err_t kct_storage_controllers_usb_set(
-    kct_storage_controllers_usb *storage,
-    const char *filename,
+esp_err_t kct_storage_controllers_usb_set(kct_storage_controllers_usb *storage, const char *filename,
     const char *contents);
 
 /// @brief Read up to 64 KiB of text into a caller-owned buffer.
 /// @details Returns ESP_ERR_INVALID_SIZE rather than truncating a file.
-esp_err_t kct_storage_controllers_usb_get(
-    kct_storage_controllers_usb *storage,
-    const char *filename,
-    char *contents,
-    size_t capacity);
+esp_err_t kct_storage_controllers_usb_get(kct_storage_controllers_usb *storage, const char *filename,
+    char *contents, size_t capacity);
 
 /// @brief Unmount the drive and release the USB stack and worker resources.
-/// @details Close application-owned files first and do not unplug a drive
-/// during an active write. Shutdown blocks new operations and waits for
-/// current operations to finish. If cleanup fails or times out, call again
-/// on the SAME structure: ownership and completed stages remain recorded.
+/// @details Close application-owned files first and do not unplug a drive during an active write.
+/// Shutdown blocks new operations and waits for current operations to finish. If cleanup fails or
+/// times out, call again on the SAME structure: ownership and completed stages remain recorded.
 /// Do not copy, free or reinitialise the object until shutdown succeeds.
-esp_err_t kct_storage_controllers_usb_deinitialize(
-    kct_storage_controllers_usb *storage);
+esp_err_t kct_storage_controllers_usb_deinitialize(kct_storage_controllers_usb *storage);
 
 // End of file.

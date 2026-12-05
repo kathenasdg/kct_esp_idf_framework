@@ -21,13 +21,12 @@
 #include "kct_display_controllers_st7701s.h"
 #include "kct_display_controllers_st7262.h"
 
-/// @brief Delay for a millisecond duration without overflowing the ROM delay
-/// API.
+/// @brief Delay for a millisecond duration without overflowing the ROM delay API.
 /// @param delay_milliseconds Requested delay in milliseconds.
 void kct_display_controllers_protocol_delay(uint32_t delay_milliseconds)
 {
-    // Whole scheduler ticks should not keep the CPU busy while the LCD
-    // settles. Only the final short interval needs the ROM microsecond delay.
+    // Whole scheduler ticks should not keep the CPU busy while the LCD settles. Only the final
+    // short interval needs the ROM microsecond delay.
     const uint32_t tick_milliseconds = portTICK_PERIOD_MS;
     if(tick_milliseconds > 0u && delay_milliseconds >= tick_milliseconds) {
         const uint32_t ticks = delay_milliseconds / tick_milliseconds;
@@ -40,56 +39,46 @@ void kct_display_controllers_protocol_delay(uint32_t delay_milliseconds)
     }
 }
 
-/// @brief Send a controller command and its optional data payload in one CS
-/// transaction.
+/// @brief Send a controller command and its optional data payload in one CS transaction.
 /// @param display Initialised display instance.
 /// @param command Controller command byte.
 /// @param data_bytes Borrowed payload buffer, or NULL when data_size is zero.
 /// @param data_size Number of payload bytes.
 /// @return The first GPIO or transmit error, otherwise the CS release result.
 /// @brief Send a command using the selected serial control protocol.
-esp_err_t kct_display_controllers_protocol_write_command(
-    kct_display_controllers *display,
-    uint8_t command,
-    const uint8_t *data_bytes,
-    size_t data_size)
+esp_err_t kct_display_controllers_protocol_write_command(kct_display_controllers *display,
+    uint8_t command, const uint8_t *data_bytes, size_t data_size)
 {
     if(display == NULL || !display->initialized || (data_size > 0u &&
         data_bytes == NULL)) {
-        return ESP_ERR_INVALID_ARG;
+            return ESP_ERR_INVALID_ARG;
     }
 
     if(display->configuration.bus == KCT_DISPLAY_CONTROLLERS_BUS_QSPI) {
-        return kct_display_controllers_qspi_write_command(display, command,
-            data_bytes, data_size);
+        return kct_display_controllers_qspi_write_command(display, command, data_bytes, data_size);
     }
 
-    if(display->configuration.bus ==
-        KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI) {
-        return kct_display_controllers_spi_write_command(display, command,
-            data_bytes, data_size);
+    if(display->configuration.bus == KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI) {
+        return kct_display_controllers_spi_write_command(display, command, data_bytes, data_size);
     }
 
     if(display->configuration.bus == KCT_DISPLAY_CONTROLLERS_BUS_RGB) {
         // ST7262 writes 16-bit register/value pairs, not ST7701S D/C frames.
         if(display->configuration.controller ==
             KCT_DISPLAY_CONTROLLERS_CONTROLLER_ST7262) {
-            return kct_display_controllers_st7262_write_command(display,
-                command,
-                data_bytes, data_size);
+                return kct_display_controllers_st7262_write_command(display, command,
+                    data_bytes, data_size);
         }
 
-        return kct_display_controllers_st7701s_write_command(display, command,
-            data_bytes, data_size);
+        return kct_display_controllers_st7701s_write_command(display, command, data_bytes, data_size);
     }
 
-    return kct_display_controllers_software_spi_write_command(display,
-        command, data_bytes, data_size);
+    return kct_display_controllers_software_spi_write_command(display, command, data_bytes,
+        data_size);
 }
 
 
-/// @brief Validate all configured GPIO numbers against the active ESP-IDF
-/// target.
+/// @brief Validate all configured GPIO numbers against the active ESP-IDF target.
 /// @param configuration Display configuration to inspect.
 /// @return true when every required and optional pin is valid.
 bool kct_display_controllers_protocol_validate_pins(
@@ -98,8 +87,7 @@ bool kct_display_controllers_protocol_validate_pins(
     gpio_num_t gpio_numbers[8];
     size_t pin_count = 0u;
     if(configuration->bus == KCT_DISPLAY_CONTROLLERS_BUS_RGB) {
-        return kct_display_controllers_rgb_validate_configuration(
-            configuration);
+        return kct_display_controllers_rgb_validate_configuration(configuration);
     }
 
     if(configuration->bus != KCT_DISPLAY_CONTROLLERS_BUS_QSPI &&
@@ -108,23 +96,19 @@ bool kct_display_controllers_protocol_validate_pins(
             return false;
     }
 
-    const bool uses_quad_spi =
-        configuration->bus == KCT_DISPLAY_CONTROLLERS_BUS_QSPI;
-    const bool uses_hardware_spi = configuration->bus ==
-        KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI;
-    if(uses_hardware_spi &&
-        (configuration->controller !=
-            KCT_DISPLAY_CONTROLLERS_CONTROLLER_ST7796S ||
-         configuration->qspi_clock_frequency_hertz < 1000000u ||
-         configuration->qspi_clock_frequency_hertz > 40000000u ||
-         configuration->qspi_host > 2u)) {
-        return false;
+    const bool uses_quad_spi = configuration->bus == KCT_DISPLAY_CONTROLLERS_BUS_QSPI;
+    const bool uses_hardware_spi = configuration->bus == KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI;
+    if(uses_hardware_spi && (configuration->controller !=
+        KCT_DISPLAY_CONTROLLERS_CONTROLLER_ST7796S ||
+        configuration->qspi_clock_frequency_hertz < 1000000u ||
+        configuration->qspi_clock_frequency_hertz > 40000000u ||
+        configuration->qspi_host > 2u)) {
+            return false;
     }
 
     if(uses_quad_spi && ((configuration->controller !=
         KCT_DISPLAY_CONTROLLERS_CONTROLLER_NV3041A &&
-        configuration->controller != KCT_DISPLAY_CONTROLLERS_CONTROLLER_CO5300)
-            ||
+        configuration->controller != KCT_DISPLAY_CONTROLLERS_CONTROLLER_CO5300) ||
         configuration->qspi_clock_frequency_hertz < 1000000u ||
         configuration->qspi_clock_frequency_hertz > 40000000u ||
         configuration->qspi_host > 2u ||
@@ -228,33 +212,27 @@ esp_err_t kct_display_controllers_protocol_write_data(
                 display->qspi_last_command, data, data_size);
     }
 
-    if(display->configuration.bus ==
-        KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI) {
+    if(display->configuration.bus == KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI) {
         return kct_display_controllers_spi_write_data(display, data, data_size);
     }
 
-    return kct_display_controllers_software_spi_write_data(display,
-        data, data_size);
+    return kct_display_controllers_software_spi_write_data(display, data, data_size);
 }
 
 /// @brief Stream a repeated pixel value through the selected serial bus.
-esp_err_t kct_display_controllers_protocol_fill(
-    kct_display_controllers *display, uint16_t pixel_colour, uint32_t count)
+esp_err_t kct_display_controllers_protocol_fill(kct_display_controllers *display,
+    uint16_t pixel_colour, uint32_t count)
 {
     if(display->configuration.bus == KCT_DISPLAY_CONTROLLERS_BUS_QSPI) {
-        return kct_display_controllers_qspi_fill_pixels(display, pixel_colour,
-            count);
+        return kct_display_controllers_qspi_fill_pixels(display, pixel_colour, count);
     }
 
-    if(display->configuration.bus ==
-        KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI) {
-        return kct_display_controllers_spi_fill_pixels(display, pixel_colour,
-            count);
+    if(display->configuration.bus == KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI) {
+        return kct_display_controllers_spi_fill_pixels(display, pixel_colour, count);
     }
 
     if(display->configuration.bus == KCT_DISPLAY_CONTROLLERS_BUS_SOFTWARE_SPI) {
-        return kct_display_controllers_software_spi_fill(display,
-            pixel_colour, count);
+        return kct_display_controllers_software_spi_fill(display, pixel_colour, count);
     }
 
     return ESP_ERR_NOT_SUPPORTED;

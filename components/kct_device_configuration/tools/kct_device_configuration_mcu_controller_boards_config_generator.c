@@ -123,14 +123,10 @@ static const field_descriptor field_descriptors[] = {
     {"device", "profile", FIELD_PROFILE, FIELD_KIND_STRING},
     {"wireless", "esp_now", FIELD_ESP_NOW_SUPPORT, FIELD_KIND_STRING},
     {"wireless", "wifi", FIELD_WIFI_SUPPORT, FIELD_KIND_STRING},
-    {"wireless", "bluetooth_classic", FIELD_BLUETOOTH_CLASSIC_SUPPORT,
-        FIELD_KIND_STRING},
-    {"wireless", "bluetooth_ble", FIELD_BLUETOOTH_BLE_SUPPORT,
-        FIELD_KIND_STRING},
-    {"requirements", "minimum_flash_bytes", FIELD_MINIMUM_FLASH_BYTES,
-        FIELD_KIND_NONNEGATIVE_BYTES},
-    {"requirements", "minimum_accessible_psram_bytes",
-        FIELD_MINIMUM_ACCESSIBLE_PSRAM_BYTES, FIELD_KIND_NONNEGATIVE_BYTES},
+    {"wireless", "bluetooth_classic", FIELD_BLUETOOTH_CLASSIC_SUPPORT, FIELD_KIND_STRING},
+    {"wireless", "bluetooth_ble", FIELD_BLUETOOTH_BLE_SUPPORT, FIELD_KIND_STRING},
+    {"requirements", "minimum_flash_bytes", FIELD_MINIMUM_FLASH_BYTES, FIELD_KIND_NONNEGATIVE_BYTES},
+    {"requirements", "minimum_accessible_psram_bytes", FIELD_MINIMUM_ACCESSIBLE_PSRAM_BYTES, FIELD_KIND_NONNEGATIVE_BYTES},
     {"pins", "i2c_sda", FIELD_I2C_SDA, FIELD_KIND_INTEGER},
     {"pins", "i2c_scl", FIELD_I2C_SCL, FIELD_KIND_INTEGER},
     {"pins", "spi_cs", FIELD_SPI_CS, FIELD_KIND_INTEGER},
@@ -141,17 +137,12 @@ static const field_descriptor field_descriptors[] = {
     {"pins", "uart_rx", FIELD_UART_RX, FIELD_KIND_INTEGER},
     {"pins", "onboard_led", FIELD_ONBOARD_LED, FIELD_KIND_INTEGER},
     {"fixed_gpio", "rgb_led_data", FIELD_RGB_LED_DATA, FIELD_KIND_INTEGER},
-    {"fixed_gpio", "current_sense_output", FIELD_CURRENT_SENSE_OUTPUT,
-        FIELD_KIND_INTEGER},
-    {"storage", "sd_card_spi_host", FIELD_SD_CARD_SPI_HOST,
-        FIELD_KIND_STRING},
-    {"fixed_gpio", "sd_card_chip_select", FIELD_SD_CARD_CHIP_SELECT,
-        FIELD_KIND_INTEGER},
-    {"fixed_gpio", "sd_card_command", FIELD_SD_CARD_COMMAND,
-        FIELD_KIND_INTEGER},
+    {"fixed_gpio", "current_sense_output", FIELD_CURRENT_SENSE_OUTPUT, FIELD_KIND_INTEGER},
+    {"storage", "sd_card_spi_host", FIELD_SD_CARD_SPI_HOST, FIELD_KIND_STRING},
+    {"fixed_gpio", "sd_card_chip_select", FIELD_SD_CARD_CHIP_SELECT, FIELD_KIND_INTEGER},
+    {"fixed_gpio", "sd_card_command", FIELD_SD_CARD_COMMAND, FIELD_KIND_INTEGER},
     {"fixed_gpio", "sd_card_clock", FIELD_SD_CARD_CLOCK, FIELD_KIND_INTEGER},
-    {"fixed_gpio", "sd_card_data_zero", FIELD_SD_CARD_DATA_ZERO,
-        FIELD_KIND_INTEGER},
+    {"fixed_gpio", "sd_card_data_zero", FIELD_SD_CARD_DATA_ZERO, FIELD_KIND_INTEGER},
     {"fixed_gpio", "usb_data_plus", FIELD_USB_DATA_PLUS, FIELD_KIND_INTEGER},
     {"fixed_gpio", "usb_data_minus", FIELD_USB_DATA_MINUS, FIELD_KIND_INTEGER},
     {"pins", "digital", FIELD_DIGITAL, FIELD_KIND_LIST14},
@@ -174,15 +165,17 @@ static const char *wireless_support_enum(const char *value)
     if(strcmp(value, "supported") == 0) {
         return "KCT_MCU_CONTROLLER_BOARDS_WIRELESS_SUPPORTED";
     }
+
     if(strcmp(value, "not_supported") == 0) {
         return "KCT_MCU_CONTROLLER_BOARDS_WIRELESS_NOT_SUPPORTED";
     }
+
     return "KCT_MCU_CONTROLLER_BOARDS_WIRELESS_AUTO";
 }
 
 /// @brief Decode one MCU-board YAML mapping entry.
-/// @details The schema table names the destination member and accepted type;
-/// arrays use exact pin counts for digital and analogue headers.
+/// @details The schema table names the destination member and accepted type; arrays use exact pin
+/// counts for digital and analogue headers.
 /// @param config Accumulated board profile data.
 /// @param section YAML section name.
 /// @param key YAML field name.
@@ -338,8 +331,8 @@ static bool assign_field(
 }
 
 /// @brief Validate a complete MCU-controller-board YAML profile.
-/// @details Require every documented field, a recognised profile name and a
-/// supported chip declaration; named boards must request ESP32-S3.
+/// @details Require every documented field, a recognised profile name and a supported chip
+/// declaration; named boards must request ESP32-S3.
 /// @param path Selected YAML file.
 /// @param config Receives parsed board values.
 /// @return true for a complete profile matching the schema.

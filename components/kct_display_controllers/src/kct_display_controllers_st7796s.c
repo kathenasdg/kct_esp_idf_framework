@@ -18,6 +18,7 @@ esp_err_t kct_display_controllers_st7796s_validate_configuration(
     if(configuration == NULL) {
         return ESP_ERR_INVALID_ARG;
     }
+
     if(configuration->bus != KCT_DISPLAY_CONTROLLERS_BUS_SOFTWARE_SPI &&
         configuration->bus != KCT_DISPLAY_CONTROLLERS_BUS_HARDWARE_SPI) {
         return ESP_ERR_NOT_SUPPORTED;
@@ -45,39 +46,34 @@ static esp_err_t kct_display_controllers_st7796s_default_initialize(
     kct_display_controllers *display)
 {
     uint8_t pixel_format = 0x55u; // 16-bit RGB565.
-    uint8_t memory_access_control =
-        kct_display_controllers_st7796s_memory_access_control(
-            display->configuration.rotation);
-    esp_err_t result = kct_display_controllers_protocol_write_command(display,
-        0x01u, NULL, 0u);
+    uint8_t memory_access_control = kct_display_controllers_st7796s_memory_access_control(
+        display->configuration.rotation);
+
+    esp_err_t result = kct_display_controllers_protocol_write_command(display, 0x01u, NULL, 0u);
     if(result != ESP_OK) {
         return result;
     }
 
     kct_display_controllers_protocol_delay(150u);
 
-    result = kct_display_controllers_protocol_write_command(display, 0x11u,
-        NULL, 0u);
+    result = kct_display_controllers_protocol_write_command(display, 0x11u,  NULL, 0u);
     if(result != ESP_OK) {
         return result;
     }
 
     kct_display_controllers_protocol_delay(120u);
 
-    result = kct_display_controllers_protocol_write_command(display, 0x3Au,
-        &pixel_format, 1u);
+    result = kct_display_controllers_protocol_write_command(display, 0x3Au, &pixel_format, 1u);
     if(result != ESP_OK) {
         return result;
     }
 
-    result = kct_display_controllers_protocol_write_command(display, 0x36u,
-        &memory_access_control, 1u);
+    result = kct_display_controllers_protocol_write_command(display, 0x36u, &memory_access_control, 1u);
     if(result != ESP_OK) {
         return result;
     }
 
-    result = kct_display_controllers_protocol_write_command(display, 0x29u,
-        NULL, 0u);
+    result = kct_display_controllers_protocol_write_command(display, 0x29u, NULL, 0u);
     if(result == ESP_OK) {
         kct_display_controllers_protocol_delay(20u);
     }
@@ -92,19 +88,17 @@ esp_err_t kct_display_controllers_st7796s_initialize(
     if(display->configuration.initialization_command_count > 0u) {
         return kct_display_controllers_chip_run_initialization_table(display);
     }
+
     return kct_display_controllers_st7796s_default_initialize(display);
 }
 
 /// @brief Apply ST7796S MADCTL for the requested orientation.
-esp_err_t kct_display_controllers_st7796s_set_rotation(
-    kct_display_controllers *display,
+esp_err_t kct_display_controllers_st7796s_set_rotation(kct_display_controllers *display,
     kct_display_controllers_rotation rotation)
 {
-    const uint8_t memory_access_control =
-        kct_display_controllers_st7796s_memory_access_control(rotation);
-    return kct_display_controllers_protocol_write_command(display, 0x36u,
-        &memory_access_control, 1u);
-}
+    const uint8_t memory_access_control = kct_display_controllers_st7796s_memory_access_control(rotation);
 
+    return kct_display_controllers_protocol_write_command(display, 0x36u, &memory_access_control, 1u);
+}
 
 // End of file.

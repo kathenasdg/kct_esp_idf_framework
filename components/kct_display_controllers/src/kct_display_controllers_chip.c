@@ -19,25 +19,20 @@
 /// @brief Execute a caller-supplied controller initialisation sequence.
 /// @param display Display instance containing a borrowed initialisation table.
 /// @return The first command-transfer error, or ESP_OK.
-esp_err_t kct_display_controllers_chip_run_initialization_table(
-        kct_display_controllers
-        *display)
+esp_err_t kct_display_controllers_chip_run_initialization_table(kct_display_controllers *display)
 {
     esp_err_t operation_result;
 
-    // Caller-owned command buffers are borrowed for startup only; they
-    // are released by the caller after the common initialise path returns.
+    // Caller-owned command buffers are borrowed for startup only; they are released by the caller
+    // after the common initialise path returns.
     for(size_t command_index = 0u; command_index <
         display->configuration.initialization_command_count;
         command_index++) {
-        const kct_display_controllers_initialization_command
-            *initialization_command =
-            &display->configuration.initialization_commands[command_index];
+            const kct_display_controllers_initialization_command *initialization_command =
+                &display->configuration.initialization_commands[command_index];
 
-        operation_result = kct_display_controllers_protocol_write_command(
-            display,
-            initialization_command->command,
-            initialization_command->data_bytes,
+        operation_result = kct_display_controllers_protocol_write_command(display,
+            initialization_command->command, initialization_command->data_bytes,
             initialization_command->data_size);
         if(operation_result != ESP_OK) {
             return operation_result;
@@ -81,8 +76,7 @@ esp_err_t kct_display_controllers_chip_validate_configuration(
 }
 
 /// @brief Run a chip's caller-supplied or built-in panel startup sequence.
-esp_err_t kct_display_controllers_chip_initialize(
-    kct_display_controllers *display)
+esp_err_t kct_display_controllers_chip_initialize(kct_display_controllers *display)
 {
     switch(display->configuration.controller) {
         case KCT_DISPLAY_CONTROLLERS_CONTROLLER_NV3041A:
@@ -103,8 +97,7 @@ esp_err_t kct_display_controllers_chip_initialize(
 }
 
 /// @brief Apply a chip's rotation command without modifying geometry yet.
-esp_err_t kct_display_controllers_chip_set_rotation(
-    kct_display_controllers *display,
+esp_err_t kct_display_controllers_chip_set_rotation(kct_display_controllers *display,
     kct_display_controllers_rotation rotation)
 {
     switch(display->configuration.controller) {

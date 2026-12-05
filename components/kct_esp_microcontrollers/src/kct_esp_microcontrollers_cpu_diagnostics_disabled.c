@@ -15,8 +15,12 @@
 esp_err_t kct_esp_microcontrollers_sample_cpu_diagnostics(
     kct_esp_microcontrollers_cpu_diagnostics *diagnostics)
 {
-    if(diagnostics == NULL) return ESP_ERR_INVALID_ARG;
+    if(diagnostics == NULL) {
+        return ESP_ERR_INVALID_ARG;
+    }
+
     *diagnostics = (kct_esp_microcontrollers_cpu_diagnostics){0};
+
     return ESP_ERR_NOT_SUPPORTED;
 }
 

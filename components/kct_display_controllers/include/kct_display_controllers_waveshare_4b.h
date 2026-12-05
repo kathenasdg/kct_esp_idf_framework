@@ -20,14 +20,12 @@
 /// @param expander Borrowed, already initialized TCA9554 instance.
 /// @return ESP_OK or a strict selection/argument error.
 esp_err_t kct_display_controllers_waveshare_4b_get_configuration(
-    kct_display_controllers_configuration *configuration,
-    kct_io_expanders_tca9554 *expander);
+    kct_display_controllers_configuration *configuration, kct_io_expanders_tca9554 *expander);
 
 /// @brief Initialise the selected board panel and enable its backlight.
 /// @details Uses the same validation and cleanup as the generic display
 /// API, but supplies the manufacturer RGB timing and expander transport.
-esp_err_t kct_display_controllers_waveshare_4b_initialize(
-    kct_display_controllers *display,
+esp_err_t kct_display_controllers_waveshare_4b_initialize(kct_display_controllers *display,
     kct_io_expanders_tca9554 *expander);
 
 // End of file.

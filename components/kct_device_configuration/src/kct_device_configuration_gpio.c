@@ -14,9 +14,7 @@
 #include "kct_device_configuration_gpio.h"
 
 /// @brief Validate an optional pin, including the unavailable ESP32-S3 pads.
-bool kct_device_configuration_gpio_is_valid_for_chip(
-    gpio_num_t gpio_number,
-    const char *chip,
+bool kct_device_configuration_gpio_is_valid_for_chip(gpio_num_t gpio_number, const char *chip,
     bool output_required)
 {
     if(gpio_number == GPIO_NUM_NC) {
@@ -32,9 +30,8 @@ bool kct_device_configuration_gpio_is_valid_for_chip(
             return false;
         }
 
-        // ESP32-S3 GPIO46 has no output capability. GPIO45 is a strapping
-        // pin;
-        // its electrical suitability must still be checked for each board.
+        // ESP32-S3 GPIO46 has no output capability. GPIO45 is a strapping pin; its electrical
+        // suitability must still be checked for each board.
         if(output_required && gpio_number == 46) {
             return false;
         }

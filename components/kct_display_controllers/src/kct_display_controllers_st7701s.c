@@ -29,22 +29,18 @@ static esp_err_t kct_display_controllers_st7701s_set_serial_level(
 }
 
 /// @brief Send a nine-bit command or data frame through the control GPIOs.
-/// @details The leading bit identifies a command (zero) or data (one).
-/// The configured clock edge and delay apply to every bit of the frame.
+/// @details The leading bit identifies a command (zero) or data (one). The configured clock edge
+/// and delay apply to every bit of the frame.
 static esp_err_t kct_display_controllers_st7701s_send_nine_bits(
-    const kct_display_controllers_configuration *configuration,
-    bool data_mode, uint8_t value)
+    const kct_display_controllers_configuration *configuration, bool data_mode, uint8_t value)
 {
-    const uint16_t transmission_frame =
-        (data_mode ? 0x100u : 0u) | value;
+    const uint16_t transmission_frame = (data_mode ? 0x100u : 0u) | value;
 
     for(uint8_t bit_position = 0u; bit_position < 9u; bit_position++) {
-        const uint32_t signal_level =
-            (transmission_frame & (0x100u >> bit_position)) != 0u ? 1u : 0u;
-        esp_err_t operation_result =
-            kct_display_controllers_st7701s_set_serial_level(
-                configuration, configuration->clock_gpio_number,
-                configuration->st7701s_spi_falling_edge ? 1u : 0u);
+        const uint32_t signal_level = (transmission_frame & (0x100u >> bit_position)) != 0u ? 1u : 0u;
+        esp_err_t operation_result = kct_display_controllers_st7701s_set_serial_level(
+            configuration, configuration->clock_gpio_number,
+            configuration->st7701s_spi_falling_edge ? 1u : 0u);
         if(operation_result != ESP_OK) {
             return operation_result;
         }
@@ -56,8 +52,7 @@ static esp_err_t kct_display_controllers_st7701s_send_nine_bits(
         }
 
         if(configuration->clock_half_period_microseconds != 0u) {
-            esp_rom_delay_us(
-                configuration->clock_half_period_microseconds);
+            esp_rom_delay_us(configuration->clock_half_period_microseconds);
         }
 
         operation_result = kct_display_controllers_st7701s_set_serial_level(
@@ -68,18 +63,17 @@ static esp_err_t kct_display_controllers_st7701s_send_nine_bits(
         }
 
         if(configuration->clock_half_period_microseconds != 0u) {
-            esp_rom_delay_us(
-                configuration->clock_half_period_microseconds);
+            esp_rom_delay_us(configuration->clock_half_period_microseconds);
         }
     }
+
     return ESP_OK;
 }
 
 /// @brief Send a nine-bit command followed by any nine-bit data frames.
 /// @note Framing completes before the RGB scanout driver is started.
-esp_err_t kct_display_controllers_st7701s_write_command(
-    kct_display_controllers *display, uint8_t command,
-    const uint8_t *data_bytes, size_t data_size)
+esp_err_t kct_display_controllers_st7701s_write_command(kct_display_controllers *display,
+    uint8_t command, const uint8_t *data_bytes, size_t data_size)
 {
     if(display == NULL || (data_size > 0u && data_bytes == NULL)) {
         return ESP_ERR_INVALID_ARG;
@@ -89,22 +83,17 @@ esp_err_t kct_display_controllers_st7701s_write_command(
         return ESP_ERR_NOT_SUPPORTED;
     }
 
-    const kct_display_controllers_configuration *configuration =
-        &display->configuration;
-    esp_err_t operation_result =
-        kct_display_controllers_st7701s_set_serial_level(
-            configuration, configuration->chip_select_gpio_number, false);
+    const kct_display_controllers_configuration *configuration = &display->configuration;
+    esp_err_t operation_result = kct_display_controllers_st7701s_set_serial_level(
+        configuration, configuration->chip_select_gpio_number, false);
     if(operation_result != ESP_OK) {
         return operation_result;
     }
 
-    operation_result = kct_display_controllers_st7701s_send_nine_bits(
-        configuration, false, command);
-    for(size_t data_index = 0u;
-        data_index < data_size && operation_result == ESP_OK;
-        data_index++) {
-        operation_result = kct_display_controllers_st7701s_send_nine_bits(
-            configuration, true, data_bytes[data_index]);
+    operation_result = kct_display_controllers_st7701s_send_nine_bits(configuration, false, command);
+    for(size_t data_index = 0u; data_index < data_size && operation_result == ESP_OK; data_index++) {
+        operation_result =
+            kct_display_controllers_st7701s_send_nine_bits(configuration, true, data_bytes[data_index]);
     }
 
     // Always release chip select after sending begins, even on GPIO failure.
@@ -115,10 +104,8 @@ esp_err_t kct_display_controllers_st7701s_write_command(
     return operation_result == ESP_OK ? release_result : operation_result;
 }
 
-
 /// @brief Run the panel-provided ST7701S startup command table.
-esp_err_t kct_display_controllers_st7701s_initialize(
-    kct_display_controllers *display)
+esp_err_t kct_display_controllers_st7701s_initialize(kct_display_controllers *display)
 {
     return kct_display_controllers_chip_run_initialization_table(display);
 }

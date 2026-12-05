@@ -17,7 +17,6 @@ esp_err_t kct_display_controllers_co5300_validate_configuration(
     const kct_display_controllers_configuration *configuration);
 
 /// @brief Send the CO5300 panel-provided initialisation commands.
-esp_err_t kct_display_controllers_co5300_initialize(
-    kct_display_controllers *display);
+esp_err_t kct_display_controllers_co5300_initialize(kct_display_controllers *display);
 
 // End of file.

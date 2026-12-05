@@ -31,27 +31,18 @@ esp_err_t kct_esp_microcontrollers_capture_memory_checkpoint(
     const uint32_t dma_capabilities = MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA;
     const uint32_t psram_capabilities = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
 
-    checkpoint->internal_total_bytes =
-        heap_caps_get_total_size(internal_capabilities);
-    checkpoint->internal_free_bytes =
-        heap_caps_get_free_size(internal_capabilities);
-    checkpoint->internal_minimum_free_bytes =
-        heap_caps_get_minimum_free_size(internal_capabilities);
-    checkpoint->internal_largest_block_bytes =
-        heap_caps_get_largest_free_block(internal_capabilities);
+    checkpoint->internal_total_bytes = heap_caps_get_total_size(internal_capabilities);
+    checkpoint->internal_free_bytes = heap_caps_get_free_size(internal_capabilities);
+    checkpoint->internal_minimum_free_bytes = heap_caps_get_minimum_free_size(internal_capabilities);
+    checkpoint->internal_largest_block_bytes = heap_caps_get_largest_free_block(internal_capabilities);
     checkpoint->dma_total_bytes = heap_caps_get_total_size(dma_capabilities);
     checkpoint->dma_free_bytes = heap_caps_get_free_size(dma_capabilities);
-    checkpoint->dma_minimum_free_bytes =
-        heap_caps_get_minimum_free_size(dma_capabilities);
-    checkpoint->dma_largest_block_bytes =
-        heap_caps_get_largest_free_block(dma_capabilities);
-    checkpoint->psram_total_bytes =
-        heap_caps_get_total_size(psram_capabilities);
+    checkpoint->dma_minimum_free_bytes = heap_caps_get_minimum_free_size(dma_capabilities);
+    checkpoint->dma_largest_block_bytes = heap_caps_get_largest_free_block(dma_capabilities);
+    checkpoint->psram_total_bytes = heap_caps_get_total_size(psram_capabilities);
     checkpoint->psram_free_bytes = heap_caps_get_free_size(psram_capabilities);
-    checkpoint->psram_minimum_free_bytes =
-        heap_caps_get_minimum_free_size(psram_capabilities);
-    checkpoint->psram_largest_block_bytes =
-        heap_caps_get_largest_free_block(psram_capabilities);
+    checkpoint->psram_minimum_free_bytes = heap_caps_get_minimum_free_size(psram_capabilities);
+    checkpoint->psram_largest_block_bytes = heap_caps_get_largest_free_block(psram_capabilities);
 
     return ESP_OK;
 }
@@ -60,8 +51,7 @@ esp_err_t kct_esp_microcontrollers_capture_memory_checkpoint(
 /// storage.
 esp_err_t kct_esp_microcontrollers_format_memory_checkpoint(
     const kct_esp_microcontrollers_memory_checkpoint *checkpoint,
-    char *buffer,
-    size_t capacity)
+    char *buffer, size_t capacity)
 {
     if(checkpoint == NULL || buffer == NULL || capacity == 0u) {
         return ESP_ERR_INVALID_ARG;
@@ -152,7 +142,7 @@ esp_err_t kct_esp_microcontrollers_check_memory_budget(
         checkpoint->dma_free_bytes < budget->minimum_dma_free_bytes ||
         checkpoint->psram_largest_block_bytes <
         budget->minimum_psram_largest_block_bytes) {
-        return ESP_ERR_NO_MEM;
+            return ESP_ERR_NO_MEM;
     }
 
     return ESP_OK;

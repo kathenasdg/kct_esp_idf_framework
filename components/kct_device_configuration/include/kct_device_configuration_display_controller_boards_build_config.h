@@ -19,8 +19,7 @@ typedef kct_device_configuration_profile
 
 /// @brief Immutable display profile object emitted by the host-side generator.
 /// @note Its contents reflect the selected YAML at build time.
-extern const
-    kct_device_configuration_display_controller_boards_build_configuration
+extern const kct_device_configuration_display_controller_boards_build_configuration
     kct_device_configuration_display_controller_boards_build_config;
 
 // End of file.

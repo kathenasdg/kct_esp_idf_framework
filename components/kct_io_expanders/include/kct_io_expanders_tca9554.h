@@ -28,8 +28,8 @@ typedef enum {
 } kct_io_expanders_tca9554_register;
 
 /// @brief One caller-owned expander registration and its transaction lock.
-/// @details The I2C bus belongs to the application and must outlive this
-/// object. Share this *same object* between display and audio clients.
+/// @details The I2C bus belongs to the application and must outlive this object. Share this
+/// *same object* between display and audio clients.
 typedef struct kct_io_expanders_tca9554 {
     i2c_master_dev_handle_t device_handle;
     SemaphoreHandle_t transaction_mutex;
@@ -62,8 +62,8 @@ esp_err_t kct_io_expanders_tca9554_deinitialize(
     kct_io_expanders_tca9554 *expander);
 
 /// @brief Drive the Waveshare 4B GT911 address-selection reset sequence.
-/// @details EXIO5 resets GT911 and EXIO6 selects address 0x14.
-/// The caller must prepare the touch controller before probing it.
+/// @details EXIO5 resets GT911 and EXIO6 selects address 0x14. The caller must prepare the touch
+/// controller before probing it.
 esp_err_t kct_io_expanders_tca9554_prepare_waveshare_gt911(
     kct_io_expanders_tca9554 *expander);
 

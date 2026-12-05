@@ -48,8 +48,7 @@ kct_storage_controllers_usb_status kct_storage_controllers_usb_get_status(
 }
 
 /// @brief Report that USB Host is unsupported.
-esp_err_t kct_storage_controllers_usb_get_last_error(
-    kct_storage_controllers_usb *storage)
+esp_err_t kct_storage_controllers_usb_get_last_error(kct_storage_controllers_usb *storage)
 {
     if(storage == NULL) {
         return ESP_ERR_INVALID_ARG;
@@ -59,9 +58,8 @@ esp_err_t kct_storage_controllers_usb_get_last_error(
 }
 
 /// @brief An unsupported USB service can never become active.
-kct_storage_controllers_usb_lifecycle
-    kct_storage_controllers_usb_get_lifecycle(
-        const kct_storage_controllers_usb *storage)
+kct_storage_controllers_usb_lifecycle kct_storage_controllers_usb_get_lifecycle(
+    const kct_storage_controllers_usb *storage)
 {
     if(storage != NULL) {
         return KCT_STORAGE_CONTROLLERS_USB_LIFECYCLE_STOPPED;
@@ -71,15 +69,13 @@ kct_storage_controllers_usb_lifecycle
 }
 
 /// @brief Distinguish unsupported hardware from a cleanup failure.
-esp_err_t kct_storage_controllers_usb_get_cleanup_error(
-    const kct_storage_controllers_usb *storage)
+esp_err_t kct_storage_controllers_usb_get_cleanup_error(const kct_storage_controllers_usb *storage)
 {
     return storage == NULL ? ESP_ERR_INVALID_ARG : ESP_ERR_NOT_SUPPORTED;
 }
 
 /// @brief Never return a mount point when no USB Host exists.
-const char *kct_storage_controllers_usb_get_mount_point(
-    kct_storage_controllers_usb *storage)
+const char *kct_storage_controllers_usb_get_mount_point(kct_storage_controllers_usb *storage)
 {
     if(storage != NULL) {
         return NULL;
@@ -89,9 +85,7 @@ const char *kct_storage_controllers_usb_get_mount_point(
 }
 
 /// @brief Reject USB writes without a USB Host peripheral.
-esp_err_t kct_storage_controllers_usb_set(
-    kct_storage_controllers_usb *storage,
-    const char *filename,
+esp_err_t kct_storage_controllers_usb_set(kct_storage_controllers_usb *storage, const char *filename,
     const char *contents)
 {
     if(storage == NULL || filename == NULL || contents == NULL) {
@@ -102,11 +96,8 @@ esp_err_t kct_storage_controllers_usb_set(
 }
 
 /// @brief Reject USB reads without a USB Host peripheral.
-esp_err_t kct_storage_controllers_usb_get(
-    kct_storage_controllers_usb *storage,
-    const char *filename,
-    char *contents,
-    size_t capacity)
+esp_err_t kct_storage_controllers_usb_get(kct_storage_controllers_usb *storage,
+    const char *filename, char *contents, size_t capacity)
 {
     if(storage == NULL || filename == NULL || contents == NULL ||
         capacity == 0u) {
@@ -117,8 +108,7 @@ esp_err_t kct_storage_controllers_usb_get(
 }
 
 /// @brief Nothing was initialised or owned by the unsupported backend.
-esp_err_t kct_storage_controllers_usb_deinitialize(
-    kct_storage_controllers_usb *storage)
+esp_err_t kct_storage_controllers_usb_deinitialize(kct_storage_controllers_usb *storage)
 {
     return storage == NULL ? ESP_ERR_INVALID_ARG : ESP_ERR_NOT_SUPPORTED;
 }

@@ -17,7 +17,6 @@ esp_err_t kct_display_controllers_ili6485_validate_configuration(
     const kct_display_controllers_configuration *configuration);
 
 /// @brief Send the required ILI6485 panel startup sequence.
-esp_err_t kct_display_controllers_ili6485_initialize(
-    kct_display_controllers *display);
+esp_err_t kct_display_controllers_ili6485_initialize(kct_display_controllers *display);
 
 // End of file.

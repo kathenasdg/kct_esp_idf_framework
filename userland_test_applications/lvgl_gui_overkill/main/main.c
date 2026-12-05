@@ -87,7 +87,7 @@ static lv_obj_t *make_panel(lv_obj_t *parent, const char *title)
     lv_obj_set_style_shadow_width(panel, 0, 0);
     lv_obj_set_style_border_width(panel, 0, 0);
     lv_obj_set_style_bg_color(panel, lv_color_hex(card_colour), 0);
-    lv_obj_remove_flag(panel, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(panel, false);
     if(make_label(panel, title, aqua_colour) == NULL) {
         return NULL;
     }
@@ -108,7 +108,7 @@ static lv_obj_t *make_row(lv_obj_t *parent)
     lv_obj_set_style_pad_column(row, 8, 0);
     lv_obj_set_style_border_width(row, 0, 0);
     lv_obj_set_style_bg_opa(row, LV_OPA_TRANSP, 0);
-    lv_obj_remove_flag(row, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(row, false);
     return row;
 }
 
@@ -512,7 +512,7 @@ static bool build_screen(void)
     lv_obj_set_style_radius(header, 0, 0);
     lv_obj_set_style_border_width(header, 0, 0);
     lv_obj_set_style_bg_color(header, lv_color_hex(card_colour), 0);
-    lv_obj_remove_flag(header, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(header, false);
     lv_obj_t *title = make_label(header, "KCT  /  GUI OVERKILL",
         text_colour);
     if(title == NULL) {

@@ -15,9 +15,8 @@
 #include "kct_motion_internal.h"
 
 /// @brief Fixed-point scale used for trigonometric ratios.
-/// @details Q20 precision makes millidegree outputs practical without
-/// floating-point arithmetic. Keep lengths <= 100000 mm so all products
-/// remain safely inside signed 64-bit intermediates.
+/// @details Q20 precision makes millidegree outputs practical without floating-point arithmetic.
+/// Keep lengths <= 100000 mm so all products remain safely inside signed 64-bit intermediates.
 enum {
     KCT_MOTION_TRIG_SCALE = 1048576,
     KCT_MOTION_MAX_LINK_MM = 100000
@@ -45,9 +44,9 @@ static uint64_t kct_motion_isqrt(uint64_t value)
 }
 
 /// @brief Find atan2(y, x) in signed integer millidegrees.
-/// @details Vectoring CORDIC needs additions and arithmetic shifts only.
-/// The table values are atan(2^-index) rounded to one millidegree.
-/// Millidegree rounding bounds the result to a few millidegrees.
+/// @details Vectoring CORDIC needs additions and arithmetic shifts only. The table values are
+/// atan(2^-index) rounded to one millidegree. Millidegree rounding bounds the result to a few
+/// millidegrees.
 static int32_t kct_motion_atan2(int64_t y, int64_t x)
 {
     static const uint16_t angles[] = {

@@ -28,8 +28,7 @@ esp_err_t kct_display_controllers_ili6485_validate_configuration(
 }
 
 /// @brief Initialise the ILI6485 from its panel startup table.
-esp_err_t kct_display_controllers_ili6485_initialize(
-    kct_display_controllers *display)
+esp_err_t kct_display_controllers_ili6485_initialize(kct_display_controllers *display)
 {
     if(display->configuration.initialization_command_count == 0u) {
         return ESP_ERR_NOT_SUPPORTED;
@@ -37,6 +36,5 @@ esp_err_t kct_display_controllers_ili6485_initialize(
 
     return kct_display_controllers_chip_run_initialization_table(display);
 }
-
 
 // End of file.

@@ -313,8 +313,8 @@ static void style_shape(lv_obj_t *shape, uint32_t colour,
     lv_obj_set_style_border_width(shape, 0, LV_PART_MAIN);
     lv_obj_set_style_shadow_width(shape, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(shape, radius, LV_PART_MAIN);
-    lv_obj_remove_flag(shape, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_remove_flag(shape, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_scrollable(shape, false);
+    lv_obj_set_clickable(shape, false);
 }
 
 /// @brief Create a square-ended stroke along one mechanical box edge.
@@ -330,7 +330,7 @@ static lv_obj_t *make_stroke(lv_obj_t *screen, int32_t width,
         lv_obj_set_style_line_color(line, lv_color_hex(colour), LV_PART_MAIN);
         lv_obj_set_style_line_rounded(line, false, LV_PART_MAIN);
         lv_line_set_points(line, points, 2u);
-        lv_obj_remove_flag(line, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_clickable(line, false);
     }
 
     return line;
@@ -467,7 +467,7 @@ static bool build_screen(kct_motion_test_context *context)
     lv_obj_set_style_bg_color(screen, lv_color_hex(0x0B1427u),
         LV_PART_MAIN);
     lv_obj_set_style_pad_all(screen, 0, LV_PART_MAIN);
-    lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(screen, false);
 
     lv_obj_t *joint_label = lv_label_create(screen);
     lv_obj_t *restart_button = lv_button_create(screen);

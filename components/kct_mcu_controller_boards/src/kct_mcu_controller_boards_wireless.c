@@ -40,8 +40,7 @@ esp_err_t kct_mcu_controller_boards_check_wifi(
         return ESP_ERR_INVALID_STATE;
     }
 
-    return check_board_wireless(report, profile->wifi_support,
-        kct_esp_microcontrollers_check_wifi);
+    return check_board_wireless(report, profile->wifi_support, kct_esp_microcontrollers_check_wifi);
 }
 
 /// @brief Check local Bluetooth Classic without changing the driver.

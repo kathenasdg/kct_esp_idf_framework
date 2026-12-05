@@ -10,6 +10,6 @@
 # The framework does not duplicate or bundle third-party LVGL source.
 dependencies:
   lvgl/lvgl:
-    version: "^9.0.0"
+    version: "^9.6.0"
 
 # End of file.

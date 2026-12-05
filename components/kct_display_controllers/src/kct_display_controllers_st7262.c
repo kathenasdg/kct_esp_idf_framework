@@ -24,8 +24,7 @@ esp_err_t kct_display_controllers_st7262_write_command(
     kct_display_controllers *display, uint8_t register_address,
     const uint8_t *data_bytes, size_t data_size)
 {
-    if(display == NULL || data_bytes == NULL || data_size != 1u ||
-        register_address > 0x7Fu) {
+    if(display == NULL || data_bytes == NULL || data_size != 1u || register_address > 0x7Fu) {
         return ESP_ERR_INVALID_ARG;
     }
 
@@ -33,29 +32,21 @@ esp_err_t kct_display_controllers_st7262_write_command(
         return ESP_ERR_NOT_SUPPORTED;
     }
 
-    const kct_display_controllers_configuration *configuration =
-        &display->configuration;
-    const uint16_t register_frame =
-        (register_address << 8u) | data_bytes[0];
-    esp_err_t operation_result = gpio_set_level(
-        configuration->chip_select_gpio_number, 0u);
+    const kct_display_controllers_configuration *configuration = &display->configuration;
+    const uint16_t register_frame = (register_address << 8u) | data_bytes[0];
+    esp_err_t operation_result = gpio_set_level(configuration->chip_select_gpio_number, 0u);
 
     // The first clock carries the register read/write bit (always zero).
-    for(uint8_t bit_position = 0u;
-        bit_position < 16u && operation_result == ESP_OK;
-        bit_position++) {
-        const uint32_t signal_level =
-            (register_frame & (0x8000u >> bit_position)) != 0u ? 1u : 0u;
-        operation_result = gpio_set_level(
-            configuration->clock_gpio_number,
+    for(uint8_t bit_position = 0u; bit_position < 16u && operation_result == ESP_OK; bit_position++) {
+        const uint32_t signal_level = (register_frame & (0x8000u >> bit_position)) != 0u ? 1u : 0u;
+        operation_result = gpio_set_level(configuration->clock_gpio_number,
             configuration->st7701s_spi_falling_edge ? 1u : 0u);
         if(operation_result == ESP_OK) {
             operation_result = gpio_set_level(
                 configuration->data_gpio_number, signal_level);
         }
 
-        if(operation_result == ESP_OK &&
-            configuration->clock_half_period_microseconds != 0u) {
+        if(operation_result == ESP_OK && configuration->clock_half_period_microseconds != 0u) {
             esp_rom_delay_us(
                 configuration->clock_half_period_microseconds);
         }
@@ -66,22 +57,20 @@ esp_err_t kct_display_controllers_st7262_write_command(
                 configuration->st7701s_spi_falling_edge ? 0u : 1u);
         }
 
-        if(operation_result == ESP_OK &&
-            configuration->clock_half_period_microseconds != 0u) {
+        if(operation_result == ESP_OK && configuration->clock_half_period_microseconds != 0u) {
             esp_rom_delay_us(
                 configuration->clock_half_period_microseconds);
         }
     }
 
     // Always deassert chip select after a started transfer.
-    const esp_err_t release_result = gpio_set_level(
-        configuration->chip_select_gpio_number, 1u);
+    const esp_err_t release_result = gpio_set_level(configuration->chip_select_gpio_number, 1u);
+
     return operation_result == ESP_OK ? release_result : operation_result;
 }
 
 /// @brief Run the ST7262 panel-provided register startup commands.
-esp_err_t kct_display_controllers_st7262_initialize(
-    kct_display_controllers *display)
+esp_err_t kct_display_controllers_st7262_initialize(kct_display_controllers *display)
 {
     return kct_display_controllers_chip_run_initialization_table(display);
 }

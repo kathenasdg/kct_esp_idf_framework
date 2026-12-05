@@ -69,7 +69,7 @@ static lv_obj_t *make_dot(lv_obj_t *parent, int32_t diameter,
     lv_obj_set_style_shadow_width(dot, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, LV_PART_MAIN);
     lv_obj_set_style_bg_color(dot, lv_color_hex(colour), LV_PART_MAIN);
-    lv_obj_remove_flag(dot, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(dot, false);
 
     return dot;
 }
@@ -115,7 +115,7 @@ static bool build_horizon(lv_obj_t *screen, int32_t width,
         lv_obj_set_style_shadow_width(shape, 0, LV_PART_MAIN);
         lv_obj_set_style_radius(shape, 0, LV_PART_MAIN);
         lv_obj_set_style_bg_color(shape, lv_color_hex(0x121B31u), LV_PART_MAIN);
-        lv_obj_remove_flag(shape, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_scrollable(shape, false);
     }
 
     return true;
@@ -135,9 +135,9 @@ static bool build_rockets(lv_obj_t *screen)
         }
 
         lv_obj_set_size(rocket->trail, 3, 18);
-        lv_obj_add_flag(rocket->trail, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_add_flag(rocket->glow, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_add_flag(rocket->head, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(rocket->trail, true);
+        lv_obj_set_hidden(rocket->glow, true);
+        lv_obj_set_hidden(rocket->head, true);
         lv_obj_set_style_bg_opa(rocket->glow, 110, LV_PART_MAIN);
         for(uint8_t spark = 0u; spark < KCT_COLORWORKS_SPARKS; spark++) {
             rocket->sparks[spark] = make_dot(screen,
@@ -145,7 +145,7 @@ static bool build_rockets(lv_obj_t *screen)
             if(rocket->sparks[spark] == NULL) {
                 return false;
             }
-            lv_obj_add_flag(rocket->sparks[spark], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(rocket->sparks[spark], true);
         }
     }
 
@@ -174,7 +174,7 @@ static bool build_header(lv_obj_t *screen, int32_t width)
     if(width >= 400) {
         lv_obj_align(heading, LV_ALIGN_TOP_MID, 0, 7);
     } else {
-        lv_obj_add_flag(heading, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(heading, true);
     }
 
     lv_obj_align(view.salvo_label, LV_ALIGN_TOP_LEFT, 9, 7);
@@ -198,7 +198,7 @@ static bool build_screen(void)
     lv_obj_t *screen = lv_screen_active();
     lv_obj_set_style_bg_color(screen, lv_color_hex(0x080F22u), LV_PART_MAIN);
     lv_obj_set_style_pad_all(screen, 0, LV_PART_MAIN);
-    lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(screen, false);
 
     if(!build_stars(screen, width, height) ||
        !build_horizon(screen, width, height) ||
@@ -258,20 +258,20 @@ static void change_phase(kct_colorworks_rocket_view *rocket,
     }
 
     if(phase == KCT_COLORWORKS_FLIGHT) {
-        lv_obj_remove_flag(rocket->trail, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_remove_flag(rocket->glow, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_remove_flag(rocket->head, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(rocket->trail, false);
+        lv_obj_set_hidden(rocket->glow, false);
+        lv_obj_set_hidden(rocket->head, false);
     } else {
-        lv_obj_add_flag(rocket->trail, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_add_flag(rocket->glow, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_add_flag(rocket->head, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(rocket->trail, true);
+        lv_obj_set_hidden(rocket->glow, true);
+        lv_obj_set_hidden(rocket->head, true);
     }
 
     for(uint8_t index = 0u; index < KCT_COLORWORKS_SPARKS; index++) {
         if(phase == KCT_COLORWORKS_EXPLOSION) {
-            lv_obj_remove_flag(rocket->sparks[index], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(rocket->sparks[index], false);
         } else {
-            lv_obj_add_flag(rocket->sparks[index], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(rocket->sparks[index], true);
         }
     }
 

@@ -55,12 +55,10 @@ typedef enum {
     KCT_MCU_CONTROLLER_BOARDS_FIXED_GPIO_COUNT
 } kct_mcu_controller_boards_fixed_gpio;
 
-/// @brief Stores the logical Arduino-style and peripheral GPIO assignments for
-/// a board.
+/// @brief Stores the logical Arduino-style and peripheral GPIO assignments for a board.
 typedef struct {
     /// @brief GPIO assignments for logical digital pins D0 through D13.
-    gpio_num_t
-        digital_gpio_numbers[KCT_MCU_CONTROLLER_BOARDS_DIGITAL_PIN_COUNT];
+    gpio_num_t digital_gpio_numbers[KCT_MCU_CONTROLLER_BOARDS_DIGITAL_PIN_COUNT];
     /// @brief GPIO assignments for logical analogue pins A0 through A5.
     gpio_num_t analog_gpio_numbers[KCT_MCU_CONTROLLER_BOARDS_ANALOG_PIN_COUNT];
     gpio_num_t i2c_data_gpio_number; ///< Optional I2C SDA pin assignment.
@@ -97,9 +95,9 @@ typedef enum {
 } kct_mcu_controller_boards_wireless_support;
 
 /// @brief SPI host chosen explicitly for an SD card on this board.
-/// @details SPI2 and SPI3 use ESP-IDF's stable host indices, 1 and 2.
-/// None means that this board does not declare an SD-card SPI bus.
-/// The actual chip's SPI_HOST_MAX is checked before any bus is allocated.
+/// @details SPI2 and SPI3 use ESP-IDF's stable host indices, 1 and 2. None means that this board
+/// does not declare an SD-card SPI bus. The actual chip's SPI_HOST_MAX is checked before any bus
+/// is allocated.
 typedef enum {
     KCT_MCU_CONTROLLER_BOARDS_SD_CARD_SPI_HOST_NONE = 0,
     KCT_MCU_CONTROLLER_BOARDS_SD_CARD_SPI_HOST_SPI2 = 1,
@@ -107,8 +105,8 @@ typedef enum {
 } kct_mcu_controller_boards_sd_card_spi_host;
 
 /// @brief Generated MCU-board identity, pinout and dedicated connections.
-/// @details The selected YAML values are compiled into an immutable object.
-/// Unknown or undocumented GPIO assignments use -1.
+/// @details The selected YAML values are compiled into an immutable object. Unknown or undocumented
+/// GPIO assignments use -1.
 typedef struct {
     /// @brief Unique identifier used for selecting this board profile.
     const char *device_id;
@@ -140,27 +138,25 @@ typedef struct {
     gpio_num_t fixed_gpio_numbers[KCT_MCU_CONTROLLER_BOARDS_FIXED_GPIO_COUNT];
 } kct_device_configuration_mcu_controller_boards_build_configuration;
 
-/// @brief Immutable MCU-board profile object emitted by the host-side
-/// generator.
+/// @brief Immutable MCU-board profile object emitted by the host-side generator.
 /// @note The GPIO fields are declarations, not runtime reservations.
 extern const kct_device_configuration_mcu_controller_boards_build_configuration
     kct_device_configuration_mcu_controller_boards_build_config;
 
 /// @brief Access the generated MCU-controller-board configuration.
-/// @details The C object represents the board chosen at configure time, not a
-/// board identified at run time.
+/// @details C object represents boards chosen at configure time, not board identified at run time.
 /// @return An immutable MCU-board profile selected for this build.
 const kct_device_configuration_mcu_controller_boards_build_configuration *
-kct_device_configuration_get_mcu_controller_boards_build_profile(void);
+    kct_device_configuration_get_mcu_controller_boards_build_profile(void);
 
 /// @brief Compare a configured chip requirement with a detected chip name.
-/// @details A configured value of any accepts a non-empty detected chip;
-/// otherwise chip names must match exactly. Missing names are rejected.
+/// @details A configured value of any accepts a non-empty detected chip; otherwise chip names mus
+/// match exactly. Missing names are rejected.
 /// @param configured_chip Requested chip model, or the literal string any.
 /// @param detected_chip Detected chip model name.
 /// @return true if the detected chip satisfies the configured requirement.
-bool kct_device_configuration_chip_is_compatible(
-    const char *configured_chip, const char *detected_chip);
+bool kct_device_configuration_chip_is_compatible( const char *configured_chip,
+     const char *detected_chip);
 
 
 // End of file.

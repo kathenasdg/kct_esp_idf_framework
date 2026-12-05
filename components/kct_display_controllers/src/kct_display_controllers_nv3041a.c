@@ -21,24 +21,23 @@ esp_err_t kct_display_controllers_nv3041a_validate_configuration(
 
     if(configuration->bus != KCT_DISPLAY_CONTROLLERS_BUS_QSPI &&
         configuration->bus != KCT_DISPLAY_CONTROLLERS_BUS_SOFTWARE_SPI) {
-        return ESP_ERR_NOT_SUPPORTED;
+            return ESP_ERR_NOT_SUPPORTED;
     }
 
     if(configuration->bus == KCT_DISPLAY_CONTROLLERS_BUS_QSPI &&
         (configuration->rotation == KCT_DISPLAY_CONTROLLERS_ROTATION_NINETY ||
-         configuration->rotation ==
+        configuration->rotation ==
              KCT_DISPLAY_CONTROLLERS_ROTATION_TWO_HUNDRED_SEVENTY)) {
-        return ESP_ERR_NOT_SUPPORTED;
+                return ESP_ERR_NOT_SUPPORTED;
     }
 
     return ESP_OK;
 }
 
 /// @brief Initialise NV3041A with the JC4827W543C panel's register setup.
-/// @note Match the JC4827W543C 480x272 NV3041A reference register table;
-///       the gate, power, and gamma tuning are specific to this glass.
-static esp_err_t kct_display_controllers_nv3041a_default_initialize(
-        kct_display_controllers *display)
+/// @note Match the JC4827W543C 480x272 NV3041A reference register table; the gate, power, and
+/// gamma tuning are specific to this glass.
+static esp_err_t kct_display_controllers_nv3041a_default_initialize(kct_display_controllers *display)
 {
     static const uint8_t register_commands[][2] = {
         {0xFFu, 0xA5u},
@@ -132,18 +131,15 @@ static esp_err_t kct_display_controllers_nv3041a_default_initialize(
         {0xB2u, 0x16u},
         {0xFFu, 0x00u},
     };
+
     for(size_t register_index = 0u; register_index <
-        sizeof(register_commands) / sizeof( register_commands[0]);
-        ++register_index) {
-        // Override the orientation register to match the selected 0/180
-        // rotation.
-        uint8_t value = register_commands[register_index][0] == 0x36u &&
-            display->configuration.rotation ==
-                KCT_DISPLAY_CONTROLLERS_ROTATION_ONE_HUNDRED_EIGHTY
+        sizeof(register_commands) / sizeof( register_commands[0]); ++register_index) {
+            // Override the orientation register to match the selected 0/180 // rotation.
+            uint8_t value = register_commands[register_index][0] == 0x36u &&
+            display->configuration.rotation == KCT_DISPLAY_CONTROLLERS_ROTATION_ONE_HUNDRED_EIGHTY
             ? 0x00u : register_commands[register_index][1];
 
-        esp_err_t operation_result =
-            kct_display_controllers_protocol_write_command(display,
+        esp_err_t operation_result = kct_display_controllers_protocol_write_command(display,
             register_commands[register_index][0], &value, 1u);
 
         if(operation_result != ESP_OK) {
@@ -151,17 +147,14 @@ static esp_err_t kct_display_controllers_nv3041a_default_initialize(
         }
     }
 
-    esp_err_t operation_result =
-        kct_display_controllers_protocol_write_command(display,
+    esp_err_t operation_result = kct_display_controllers_protocol_write_command(display,
         0x11u, NULL, 0u);
     if(operation_result != ESP_OK) {
         return operation_result;
     }
 
     kct_display_controllers_protocol_delay(120u);
-    operation_result = kct_display_controllers_protocol_write_command(display,
-        0x29u, NULL,
-        0u);
+    operation_result = kct_display_controllers_protocol_write_command(display, 0x29u, NULL, 0u);
     if(operation_result != ESP_OK) {
         return operation_result;
     }
@@ -171,8 +164,7 @@ static esp_err_t kct_display_controllers_nv3041a_default_initialize(
 }
 
 /// @brief Initialise the NV3041A from its panel startup table.
-esp_err_t kct_display_controllers_nv3041a_initialize(
-    kct_display_controllers *display)
+esp_err_t kct_display_controllers_nv3041a_initialize(kct_display_controllers *display)
 {
     if(display->configuration.initialization_command_count > 0u) {
         return kct_display_controllers_chip_run_initialization_table(display);
@@ -181,25 +173,24 @@ esp_err_t kct_display_controllers_nv3041a_initialize(
     if(display->configuration.bus != KCT_DISPLAY_CONTROLLERS_BUS_QSPI) {
         return ESP_ERR_NOT_SUPPORTED;
     }
+
     return kct_display_controllers_nv3041a_default_initialize(display);
 }
 
 /// @brief NV3041A supports only zero and 180 degree orientation.
-esp_err_t kct_display_controllers_nv3041a_set_rotation(
-    kct_display_controllers *display,
+esp_err_t kct_display_controllers_nv3041a_set_rotation(kct_display_controllers *display,
     kct_display_controllers_rotation rotation)
 {
     if(rotation == KCT_DISPLAY_CONTROLLERS_ROTATION_NINETY ||
         rotation == KCT_DISPLAY_CONTROLLERS_ROTATION_TWO_HUNDRED_SEVENTY) {
-        return ESP_ERR_NOT_SUPPORTED;
+            return ESP_ERR_NOT_SUPPORTED;
     }
 
-    const uint8_t memory_access_control =
-        rotation == KCT_DISPLAY_CONTROLLERS_ROTATION_ZERO
+    const uint8_t memory_access_control = rotation == KCT_DISPLAY_CONTROLLERS_ROTATION_ZERO
         ? 0xC0u : 0x00u;
+
     return kct_display_controllers_protocol_write_command(display, 0x36u,
         &memory_access_control, 1u);
 }
-
 
 // End of file.

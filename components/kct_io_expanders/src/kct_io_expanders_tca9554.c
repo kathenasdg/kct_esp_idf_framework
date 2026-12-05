@@ -26,14 +26,12 @@ static esp_err_t kct_io_expanders_tca9554_write_register(
 {
     const uint8_t message[] = {register_number, register_value};
 
-    return i2c_master_transmit(expander->device_handle, message,
-        sizeof(message), 1000);
+    return i2c_master_transmit(expander->device_handle, message, sizeof(message), 1000);
 }
 
 /// @brief Read, change and write one bit under the shared expander lock.
 static esp_err_t kct_io_expanders_tca9554_change_bit(
-    kct_io_expanders_tca9554 *expander, uint8_t register_number,
-    uint8_t pin_number, bool high)
+    kct_io_expanders_tca9554 *expander, uint8_t register_number, uint8_t pin_number, bool high)
 {
     if(expander == NULL || !expander->initialized || pin_number > 7u) {
         return ESP_ERR_INVALID_ARG;

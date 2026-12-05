@@ -36,12 +36,21 @@ void kct_lvgl_system_event_signal(kct_lvgl_system_event *event)
 esp_err_t kct_lvgl_system_event_wait(kct_lvgl_system_event *event,
     uint32_t delay_milliseconds)
 {
-    if(event == NULL || event->semaphore == NULL) return ESP_ERR_INVALID_STATE;
+    if(event == NULL || event->semaphore == NULL) {
+        return ESP_ERR_INVALID_STATE;
+    }
+
     // Bound the conversion, including when the caller supplies LV_NO_TIMER_READY.
-    if(delay_milliseconds > 1000u) delay_milliseconds = 1000u;
+    if(delay_milliseconds > 1000u) {
+        delay_milliseconds = 1000u;
+    }
+
     TickType_t ticks = pdMS_TO_TICKS(delay_milliseconds);
-    if(ticks == 0u && delay_milliseconds != 0u) ticks = 1u;
+    if(ticks == 0u && delay_milliseconds != 0u) {
+        ticks = 1u;
+    }
     (void)xSemaphoreTake(event->semaphore, ticks);
+
     return ESP_OK;
 }
 

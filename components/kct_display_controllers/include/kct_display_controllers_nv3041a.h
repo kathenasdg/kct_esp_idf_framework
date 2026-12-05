@@ -17,12 +17,10 @@ esp_err_t kct_display_controllers_nv3041a_validate_configuration(
     const kct_display_controllers_configuration *configuration);
 
 /// @brief Send the supplied or built-in NV3041A panel startup commands.
-esp_err_t kct_display_controllers_nv3041a_initialize(
-    kct_display_controllers *display);
+esp_err_t kct_display_controllers_nv3041a_initialize(kct_display_controllers *display);
 
 /// @brief Set the NV3041A memory access direction for supported rotations.
-esp_err_t kct_display_controllers_nv3041a_set_rotation(
-    kct_display_controllers *display,
+esp_err_t kct_display_controllers_nv3041a_set_rotation(kct_display_controllers *display,
     kct_display_controllers_rotation rotation);
 
 // End of file.

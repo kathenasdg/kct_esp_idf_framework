@@ -17,8 +17,8 @@
 #include "driver/gpio.h"
 
 /// @brief Identifies a known or generic device profile.
-/// @details These enum values identify compiled profile families; their
-/// presence does not imply that the connected hardware has been autodetected.
+/// @details These enum values identify compiled profile families; their presence does not imply
+/// that the connected hardware has been autodetected.
 typedef enum {
     // Unwired or deliberately non-specific display template.
     KCT_DEVICE_CONFIGURATION_MODEL_GENERIC = 0,
@@ -29,8 +29,8 @@ typedef enum {
 } kct_device_configuration_device_model;
 
 /// @brief Identifies the touch-controller selection stored in a device profile.
-/// @details A concrete controller chooses a driver, whereas AUTOMATIC permits
-/// probing of supported controllers and NONE disables touch selection.
+/// @details A concrete controller chooses a driver, whereas AUTOMATIC permits probing of supported
+/// controllers and NONE disables touch selection.
 typedef enum {
     /// @brief Probe the supported automatically detectable controllers.
     KCT_DEVICE_CONFIGURATION_TOUCH_SELECTION_AUTOMATIC = 0,
@@ -51,9 +51,9 @@ typedef enum {
 } kct_device_configuration_touch_selection;
 
 /// @brief Optional I2S audio wiring belonging to a display-controller board.
-/// @details An unwired device has both directions disabled. A single I2S port
-/// supplies the same bit and word clocks to both directions when both are
-/// enabled. GPIO_NUM_NC (-1) means a connection does not exist.
+/// @details An unwired device has both directions disabled. A single I2S port supplies the same
+/// bit and word clocks to both directions when both are enabled. GPIO_NUM_NC (-1) means a
+/// connection does not exist.
 typedef struct {
     const char *interface_name; ///< "I2S" or "none" from the device YAML.
     const char *codec_name; ///< Optional codec identity, or "none".
@@ -72,11 +72,9 @@ typedef struct {
     bool input_enabled; ///< A physical I2S sound input is connected.
 } kct_device_configuration_audio_configuration;
 
-/// @brief Describes the selected device YAML profile compiled into the
-/// firmware.
-/// @details GPIO fields use gpio_num_t, with GPIO_NUM_NC indicating an
-/// unassigned connection. String values are borrowed from generated read-only
-/// storage and must not be freed.
+/// @brief Describes the selected device YAML profile compiled into the firmware.
+/// @details GPIO fields use gpio_num_t, with GPIO_NUM_NC indicating an unassigned connection.
+/// String values are borrowed from generated read-only storage and must not be freed.
 /// @note A complete GPIO map is not by itself evidence of working hardware.
 typedef struct {
     /// @brief Known board enumeration or generic template.
@@ -135,8 +133,7 @@ typedef struct {
     /// @brief I2S sound connections supplied by the display-board profile.
     kct_device_configuration_audio_configuration audio;
 
-    // Keep the one-byte settings together to minimise structure alignment
-    // padding.
+    // Keep the one-byte settings together to minimise structure alignment padding.
     int8_t touch_i2c_address; ///< Seven-bit I2C address; -1 when unconfigured.
     /// @brief Logical QSPI host: 1=SPI2, 2=SPI3 (not a GPIO number).
     uint8_t display_qspi_host;
@@ -157,11 +154,10 @@ typedef struct {
 } kct_device_configuration_profile;
 
 /// @brief Access the generated display-controller-board configuration.
-/// @details The build selects exactly one display YAML profile; the generated C
-/// object is immutable and lives for the duration of the firmware.
-/// @return The selected display profile; no physical autodetection is
-/// performed.
+/// @details The build selects exactly one display YAML profile; the generated C object is
+/// immutable and lives for the duration of the firmware.
+/// @return The selected display profile; no physical autodetection is performed.
 const kct_device_configuration_profile *
-kct_device_configuration_get_display_controller_boards_build_profile(void);
+    kct_device_configuration_get_display_controller_boards_build_profile(void);
 
 // End of file.

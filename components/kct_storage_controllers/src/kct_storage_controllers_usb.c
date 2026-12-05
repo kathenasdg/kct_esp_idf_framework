@@ -59,10 +59,8 @@ static bool kct_usb_filename_is_valid(const char *filename)
 }
 
 /// @brief Construct a bounded absolute path without heap allocation.
-static esp_err_t kct_usb_make_path(
-    const kct_storage_controllers_usb *storage,
-    const char *filename,
-    char *path)
+static esp_err_t kct_usb_make_path(const kct_storage_controllers_usb *storage,
+    const char *filename, char *path)
 {
     if(!kct_usb_filename_is_valid(filename)) {
         return ESP_ERR_INVALID_ARG;
@@ -75,8 +73,7 @@ static esp_err_t kct_usb_make_path(
         return ESP_ERR_INVALID_SIZE;
     }
 
-    int written = snprintf(path, KCT_USB_PATH_CAPACITY, "%s/%s",
-        storage->mount_point, filename);
+    int written = snprintf(path, KCT_USB_PATH_CAPACITY, "%s/%s", storage->mount_point, filename);
 
     if(written < 0) {
         return ESP_FAIL;
@@ -135,8 +132,7 @@ static void kct_usb_finish_shutdown(kct_storage_controllers_usb *storage)
     storage->maximum_open_files = 0u;
     storage->mounted = false;
     storage->initialized = false;
-    atomic_store(&storage->lifecycle,
-        KCT_STORAGE_CONTROLLERS_USB_LIFECYCLE_STOPPED);
+    atomic_store(&storage->lifecycle, KCT_STORAGE_CONTROLLERS_USB_LIFECYCLE_STOPPED);
     storage->connection_pending = false;
     storage->disconnection_pending = false;
     storage->unmount_acknowledged = false;
@@ -146,8 +142,8 @@ static void kct_usb_finish_shutdown(kct_storage_controllers_usb *storage)
 }
 
 /// @brief Roll back startup when no worker was created successfully.
-/// @details Failed ESP-IDF uninstalls retain their ownership flags so the
-/// caller can retry using deinitialize() rather than losing the resources.
+/// @details Failed ESP-IDF uninstalls retain their ownership flags so the caller can retry using
+/// deinitialize() rather than losing the resources.
 static esp_err_t kct_usb_release_unstarted(kct_storage_controllers_usb *storage)
 {
     if(storage->class_installed) {

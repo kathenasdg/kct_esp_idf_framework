@@ -31,9 +31,8 @@ static inline void kct_esp_microcontrollers_record_performance_counter(
 
     const uint32_t duration = duration_microseconds > UINT32_MAX ? UINT32_MAX :
         (uint32_t)duration_microseconds;
-    if(counter->invocation_count == 0u ||
-        duration < counter->minimum_time_microseconds) {
-            counter->minimum_time_microseconds = duration;
+    if(counter->invocation_count == 0u || duration < counter->minimum_time_microseconds) {
+        counter->minimum_time_microseconds = duration;
     }
 
     if(duration > counter->maximum_time_microseconds) {

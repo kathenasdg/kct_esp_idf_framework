@@ -49,8 +49,7 @@ typedef struct {
 } kct_mcu_controller_boards_wireless_report;
 
 /// @brief Inspect Wi-Fi using the selected board's expected capability.
-esp_err_t kct_mcu_controller_boards_check_wifi(
-    kct_mcu_controller_boards_wireless_report *report);
+esp_err_t kct_mcu_controller_boards_check_wifi(kct_mcu_controller_boards_wireless_report *report);
 
 /// @brief Inspect Bluetooth Classic using the selected board profile.
 esp_err_t kct_mcu_controller_boards_check_bluetooth_classic(
@@ -64,8 +63,7 @@ esp_err_t kct_mcu_controller_boards_check_bluetooth_ble(
 const char *kct_mcu_controller_boards_get_wireless_support_name(
     kct_mcu_controller_boards_wireless_support support);
 
-/// @brief State whether measured hardware satisfies the selected YAML board
-/// profile.
+/// @brief State whether measured hardware satisfies the selected YAML board profile.
 typedef enum {
     /// @brief All testable requirements satisfied; board identity not proven.
     KCT_MCU_CONTROLLER_BOARDS_HARDWARE_COMPATIBLE = 0,
@@ -87,8 +85,7 @@ typedef enum {
     KCT_MCU_CONTROLLER_BOARDS_IDENTITY_CONFLICT
 } kct_mcu_controller_boards_identity_status;
 
-/// @brief A structured comparison between configured expectations and detected
-/// hardware.
+/// @brief A structured comparison between configured expectations and detected hardware.
 typedef struct {
     /// @brief Overall result of testable requirements.
     kct_mcu_controller_boards_hardware_status status;
@@ -112,10 +109,9 @@ typedef struct {
     bool gpio_assignments_valid; ///< Shared GPIO validation accepted the board.
 } kct_mcu_controller_boards_hardware_report;
 
-/// @brief Typed optional board identifier probe, invoked only on explicit
-/// request.
-/// @details Read a provisioned ID or a board-specific peripheral. Never infer a
-/// manufacturer's board solely from the chip model or factory MAC address.
+/// @brief Typed optional board identifier probe, invoked only on explicit request.
+/// @details Read a provisioned ID or a board-specific peripheral. Never infer a manufacturer's
+/// board solely from the chip model or factory MAC address.
 /// @param reported_id Caller-owned output receiving a terminated identifier.
 /// @param capacity Size of the supplied output array.
 /// @return ESP_OK on confirmed ID or an ESP-IDF error when no ID can be proved.
@@ -123,13 +119,11 @@ typedef esp_err_t (*kct_mcu_controller_boards_identity_probe_function)(
     char *reported_id,
     size_t capacity);
 
-/// @brief Holds the selected build-time board profile and detected
-/// microcontroller snapshot.
+/// @brief Holds the selected build-time board profile and detected microcontroller snapshot.
 typedef struct {
     /// @brief Selected controller-board profile.
     kct_mcu_controller_boards_model model;
-    /// @brief Immutable generated GPIO mappings and profile data, not copied
-    /// into RAM.
+    /// @brief Immutable generated GPIO mappings and profile data, not copied into RAM.
     const kct_device_configuration_mcu_controller_boards_build_configuration
         *profile;
     const char *device_id; ///< Stable YAML device identifier; static lifetime.
@@ -164,53 +158,40 @@ typedef struct {
 } kct_mcu_controller_boards;
 
 ///
-/// Initialise the board from the per-device YAML selected at build time.
-/// Set the CMake cache variable KCT_MCU_CONTROLLER_BOARDS_DEVICE to one of:
-/// generic, espduino_s3, keyestudio_esp32_s3_pro, or guition_jc4827w543c.
-/// The default is generic and does not identify the physical board.
-/// Named ESP32-S3 profiles require an ESP32-S3 target. Use -1 for every
+/// Initialise the board from the per-device YAML selected at build time. Set the CMake cache
+/// variable KCT_MCU_CONTROLLER_BOARDS_DEVICE to one of: generic, espduino_s3,
+/// keyestudio_esp32_s3_pro, or guition_jc4827w543c. The default is generic and does not identify
+/// the physical board. Named ESP32-S3 profiles require an ESP32-S3 target. Use -1 for every
 /// unavailable or undocumented pin in the device YAML.
 ///
-/// @param board Caller-owned controller-board object populated from generated
-/// build configuration.
-/// @return ESP_OK on success, ESP_ERR_NOT_SUPPORTED for a chip/profile
-/// mismatch, or an error code.
+/// @param board Caller-owned controller-board object populated from generated build configuration.
+/// @return ESP_OK on success, ESP_ERR_NOT_SUPPORTED for a chip/profile mismatch, or an error code.
 esp_err_t kct_mcu_controller_boards_initialize(kct_mcu_controller_boards
     *board);
 
-/// @brief Initialise a board while optionally retaining a discovered companion
-/// record.
-/// @details The caller owns companion_storage for the entire board lifetime.
-/// Pass NULL to save memory when companion details are not needed. No heap
-/// allocation is performed. The normal initialise function is equivalent to
-/// passing NULL.
+/// @brief Initialise a board while optionally retaining a discovered companion record.
+/// @details The caller owns companion_storage for the entire board lifetime. Pass NULL to save
+/// memory when companion details are not needed. No heap allocation is performed. The normal
+/// initialise function is equivalent to passing NULL.
 esp_err_t kct_mcu_controller_boards_initialize_with_companion_storage(
     kct_mcu_controller_boards *board,
     kct_esp_microcontrollers_device_snapshot *companion_storage);
 
-/// @brief Resolves a configured UNO-style digital pin to its ESP-IDF GPIO
-/// number.
+/// @brief Resolves a configured UNO-style digital pin to its ESP-IDF GPIO number.
 /// @param board Initialised board instance populated from the selected YAML.
-/// @param digital_pin_number UNO-style digital pin index in the range D0
-/// through D13.
-/// @param gpio_number Output parameter that receives the resolved ESP-IDF GPIO
-/// number.
-/// @return ESP_OK on success; ESP_ERR_NOT_FOUND when the pin is unassigned;
-/// otherwise an error code.
+/// @param digital_pin_number UNO-style digital pin index in the range D0 through D13.
+/// @param gpio_number Output parameter that receives the resolved ESP-IDF GPIO number.
+/// @return ESP_OK on success; ESP_ERR_NOT_FOUND when the pin is unassigned; otherwise an error code.
 esp_err_t kct_mcu_controller_boards_get_digital_gpio(
     const kct_mcu_controller_boards *board,
     uint8_t digital_pin_number,
     gpio_num_t *gpio_number);
 
-/// @brief Resolves a configured UNO-style analogue pin to its ESP-IDF GPIO
-/// number.
+/// @brief Resolves a configured UNO-style analogue pin to its ESP-IDF GPIO number.
 /// @param board Initialised board instance populated from the selected YAML.
-/// @param analog_pin_number UNO-style analogue pin index in the range A0
-/// through A5.
-/// @param gpio_number Output parameter that receives the resolved ESP-IDF GPIO
-/// number.
-/// @return ESP_OK on success; ESP_ERR_NOT_FOUND when the pin is unassigned;
-/// otherwise an error code.
+/// @param analog_pin_number UNO-style analogue pin index in the range A0 through A5.
+/// @param gpio_number Output parameter that receives the resolved ESP-IDF GPIO number.
+/// @return ESP_OK on success; ESP_ERR_NOT_FOUND when the pin is unassigned; otherwise an error code.
 esp_err_t kct_mcu_controller_boards_get_analog_gpio(
     const kct_mcu_controller_boards *board,
     uint8_t analog_pin_number,
@@ -226,35 +207,28 @@ esp_err_t kct_mcu_controller_boards_get_fixed_gpio(
     kct_mcu_controller_boards_fixed_gpio fixed_gpio,
     gpio_num_t *gpio_number);
 
-/// @brief Checks whether a GPIO number is within the range exposed by the
-/// ESP-IDF target.
+/// @brief Checks whether a GPIO number is within the range exposed by the ESP-IDF target.
 /// @param gpio_number Candidate GPIO number to check.
 /// @return true when the number is non-negative and less than GPIO_NUM_MAX.
 bool kct_mcu_controller_boards_gpio_number_is_valid(gpio_num_t gpio_number);
 
-/// @brief Reconstruct a snapshot from the retained primary and optional
-/// companion records.
-/// @details Without caller-supplied companion_storage, a discovered companion
-/// is not retained. The search status still describes the earlier discovery,
-/// but
-/// the returned detected count reflects only records actually available.
+/// @brief Reconstruct a snapshot from the retained primary and optional companion records.
+/// @details Without caller-supplied companion_storage, a discovered companion is not retained.
+/// The search status still describes the earlier discovery, but the returned detected count
+/// reflects only records actually available.
 /// @param board Initialised controller-board instance.
-/// @param microcontroller_snapshot Output structure receiving the primary and
-/// optional companion records.
-/// @return ESP_OK on success or an ESP-IDF error code when an argument or board
-/// state is invalid.
+/// @param microcontroller_snapshot Output structure receiving the primary and optional companion
+/// records.
+/// @return ESP_OK on success or an ESP-IDF error code when an argument or board state is invalid.
 esp_err_t kct_mcu_controller_boards_get_microcontroller_snapshot(
     const kct_mcu_controller_boards *board,
     kct_esp_microcontrollers_snapshot *microcontroller_snapshot);
 
-/// @brief Compare a known primary-chip snapshot against the generated board
-/// profile.
-/// @details This does not verify the physical product identity or probe
-/// peripheral buses.
+/// @brief Compare a known primary-chip snapshot against the generated board profile.
+/// @details This does not verify the physical product identity or probe peripheral buses.
 /// @param snapshot Caller-supplied, detected hardware information.
 /// @param report Caller-owned structured result.
-/// @return ESP_OK when the report is populated; ESP_ERR_INVALID_ARG for null
-/// arguments.
+/// @return ESP_OK when the report is populated; ESP_ERR_INVALID_ARG for null arguments.
 esp_err_t kct_mcu_controller_boards_verify_hardware(
     const kct_esp_microcontrollers_snapshot *snapshot,
     kct_mcu_controller_boards_hardware_report *report);
@@ -264,16 +238,14 @@ esp_err_t kct_mcu_controller_boards_get_hardware_report(
     const kct_mcu_controller_boards *board,
     kct_mcu_controller_boards_hardware_report *report);
 
-/// @brief Explicitly verify a product identity using a trusted board-specific
-/// probe.
+/// @brief Explicitly verify a product identity using a trusted board-specific probe.
 /// @details Only a successful exact match provides identity evidence. No
 /// automatic I2C, SPI, UART, GPIO or MAC probing takes place.
 esp_err_t kct_mcu_controller_boards_verify_board_identity(
     kct_mcu_controller_boards *board,
     kct_mcu_controller_boards_identity_probe_function probe);
 
-/// @brief Produce a compact diagnostic text that can be used beyond serial
-/// logging.
+/// @brief Produce a compact diagnostic text that can be used beyond serial logging.
 esp_err_t kct_mcu_controller_boards_format_hardware_report(
     const kct_mcu_controller_boards_hardware_report *report,
     char *buffer,
@@ -287,8 +259,7 @@ esp_err_t kct_mcu_controller_boards_format_hardware_report(
 esp_err_t kct_mcu_controller_boards_deinitialize(kct_mcu_controller_boards
     *board);
 
-/// @brief Obtain the selected immutable MCU-board YAML profile without copying
-/// it.
+/// @brief Obtain the selected immutable MCU-board YAML profile without copying it.
 /// @param board Initialised board instance.
 /// @return Borrowed profile pointer, or NULL when no board is initialised.
 const kct_device_configuration_mcu_controller_boards_build_configuration *
@@ -296,8 +267,8 @@ kct_mcu_controller_boards_get_configuration(const kct_mcu_controller_boards
     *board);
 
 /// @brief Format selected board bus pins into a caller-owned string.
-/// @details These are YAML declarations, not runtime reservations. SD card
-/// uses its fixed GPIO mapping; other devices may share these bus pins.
+/// @details These are YAML declarations, not runtime reservations. SD card uses its fixed GPIO
+/// mapping; other devices may share these bus pins.
 esp_err_t kct_mcu_controller_boards_format_resources(
     const kct_mcu_controller_boards *board,
     char *buffer,
