@@ -75,7 +75,7 @@ idf_component_register(
     PRIV_REQUIRES esp_rom esp_hw_support
 )
 
-target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu17 -Wall -Wextra )
+target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu17 -Wall -Wextra -Werror)
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/kct_resource_configuration.cmake")
 kct_generate_resource_configuration("${CMAKE_CURRENT_BINARY_DIR}/kct_generated")

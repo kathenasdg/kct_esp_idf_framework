@@ -1,8 +1,7 @@
 ///
 /// @file kct_device_configuration_display_controller_boards_build_config.h
 ///
-/// @brief Declaration for the C profile generated from the selected
-/// device YAML.
+/// @brief Declaration for the C profile generated from the selected device YAML.
 ///
 /// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///

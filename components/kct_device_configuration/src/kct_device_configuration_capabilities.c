@@ -42,8 +42,8 @@ static const kct_device_configuration_touch_capability touch_capabilities[] = {
 };
 
 /// @brief Search the internal display capability table by name.
-/// @details Only exact names published in the table can pass; the returned entry is never
-/// allocated or copied.
+/// @details Only exact names published in the table can pass; the returned entry is never allocated
+/// or copied.
 /// @param controller_name Case-sensitive controller label.
 /// @return A capability entry or NULL.
 const kct_device_configuration_display_capability *
@@ -94,8 +94,8 @@ unsigned int kct_device_configuration_interface_bit(const char *interface_name)
 /// @param controller_name Display controller.
 /// @param interface_name Requested interface.
 /// @return true if the driver capability mask includes the requested bus.
-bool kct_device_configuration_display_supports_interface(
-    const char *controller_name, const char *interface_name)
+bool kct_device_configuration_display_supports_interface(const char *controller_name,
+    const char *interface_name)
 {
     const kct_device_configuration_display_capability *capability =
         kct_device_configuration_find_display_capability(controller_name);
@@ -160,8 +160,7 @@ bool kct_device_configuration_display_profile_is_ready(const char *controller_na
 }
 
 /// @brief Search for touch-controller selection and address rules.
-/// @details Controller names in this lookup are case-sensitive and reference a fixed,
-/// immutable table.
+/// @details Controller names in lookup are case-sensitive and reference a fixed, immutable table.
 /// @param controller_name Name of the controller.
 /// @return A touch capability entry or NULL.
 const kct_device_configuration_touch_capability *

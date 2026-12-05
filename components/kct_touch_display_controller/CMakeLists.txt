@@ -23,6 +23,6 @@ idf_component_register(
         esp_driver_i2c
 )
 
-target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu17 -Wall -Wextra)
+target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu17 -Wall -Wextra -Werror)
 
 # End of file.

@@ -140,6 +140,6 @@ kct_device_configuration_add_generator(
 # than expected to exist in the source tree at configure time.
 set_source_files_properties("${_kct_display_controller_boards_source}" "${_kct_mcu_controller_boards_source}"
     PROPERTIES GENERATED TRUE)
-target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu17 -Wall -Wextra)
+target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu17 -Wall -Wextra -Werror)
 
 # End of file.

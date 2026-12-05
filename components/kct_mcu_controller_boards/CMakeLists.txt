@@ -17,6 +17,6 @@ idf_component_register(
     REQUIRES esp_common esp_driver_gpio kct_esp_microcontrollers kct_device_configuration
 )
 
-target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu17 -Wall -Wextra)
+target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu17 -Wall -Wextra -Werror)
 
 # End of file.

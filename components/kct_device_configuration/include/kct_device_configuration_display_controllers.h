@@ -1,8 +1,7 @@
 ///
 /// @file kct_device_configuration_display_controllers.h
 ///
-/// @brief Shared build-time device profile metadata selected from
-/// per-device YAML.
+/// @brief Shared build-time device profile metadata selected from per-device YAML.
 ///
 /// Developer: Philip Wyett <development.group@kathenas.org>, All rights reserved.
 ///

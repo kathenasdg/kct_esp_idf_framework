@@ -52,6 +52,6 @@ idf_component_register(
         ${kct_storage_dependencies}
 )
 
-target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu17 -Wall -Wextra)
+target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu17 -Wall -Wextra -Werror)
 
 # End of file.

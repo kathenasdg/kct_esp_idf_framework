@@ -13,6 +13,6 @@ idf_component_register(
     INCLUDE_DIRS "include"
     REQUIRES esp_driver_i2c esp_common freertos
 )
-target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu17 -Wall -Wextra)
+target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu17 -Wall -Wextra -Werror)
 
 # End of file.

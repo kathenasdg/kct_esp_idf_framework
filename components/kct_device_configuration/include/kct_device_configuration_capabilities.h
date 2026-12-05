@@ -26,15 +26,14 @@ typedef struct {
     /// @brief Case-sensitive controller name used for lookups.
     const char *controller_name;
     /// @brief Bit mask of bus modes the driver can handle.
-    unsigned int driver_interfaces;
+    uint16_t driver_interfaces;
     /// @brief Bus pins supported by the YAML schema.
-    unsigned int yaml_profile_interfaces;
+    uint16_t yaml_profile_interfaces;
     /// @brief No further panel-specific start-up data needed.
-    unsigned int ready_profile_interfaces;
+    uint16_t ready_profile_interfaces;
 } kct_device_configuration_display_capability;
 
-/// @brief Touch controller metadata used to validate the selected I2C
-/// connection.
+/// @brief Touch controller metadata used to validate the selected I2C connection.
 typedef struct {
     /// @brief Case-sensitive controller name used for lookups.
     const char *controller_name;

@@ -22,8 +22,7 @@
 #include "kct_device_configuration.h"
 
 /// @brief Translate a profile validation outcome into a public ESP-IDF error.
-static esp_err_t kct_audio_controllers_profile_error(
-    kct_device_configuration_validation_status status)
+static esp_err_t kct_audio_controllers_profile_error(kct_device_configuration_validation_status status)
 {
     if(status == KCT_DEVICE_CONFIGURATION_VALID) {
         return ESP_OK;
@@ -31,7 +30,7 @@ static esp_err_t kct_audio_controllers_profile_error(
 
     if(status == KCT_DEVICE_CONFIGURATION_UNSUPPORTED_INTERFACE ||
         status == KCT_DEVICE_CONFIGURATION_UNSUPPORTED_CONTROLLER) {
-        return ESP_ERR_NOT_SUPPORTED;
+            return ESP_ERR_NOT_SUPPORTED;
     }
 
     if(status == KCT_DEVICE_CONFIGURATION_INCOMPLETE) {
@@ -112,8 +111,7 @@ esp_err_t kct_audio_controllers_deinitialize(kct_audio_controllers *controller)
 
     if(controller->transmit_channel != NULL) {
         if(controller->transmit_enabled) {
-            const esp_err_t result =
-                i2s_channel_disable(controller->transmit_channel);
+            const esp_err_t result = i2s_channel_disable(controller->transmit_channel);
             kct_audio_controllers_record_error(result, &first);
             if(result == ESP_OK) {
                 controller->transmit_enabled = false;
@@ -129,8 +127,8 @@ esp_err_t kct_audio_controllers_deinitialize(kct_audio_controllers *controller)
         }
     }
 
-    // Keep ownership of any resource which failed to release so a later
-    // deinitialise call can retry; never lose a live ESP-IDF channel handle.
+    // Keep ownership of any resource which failed to release so a later deinitialise call can
+    // retry; never lose a live ESP-IDF channel handle.
     if(controller->transmit_channel == NULL && controller->receive_channel == NULL &&
         !controller->amplifier_gpio_owned) {
             *controller = (kct_audio_controllers){0};
@@ -167,8 +165,8 @@ static esp_err_t kct_audio_controllers_prepare_amplifier(kct_audio_controllers *
         return ESP_OK;
     }
 
-    ///< Track ownership before configuration so a failed direction change can still reset the pin
-    ///< during the single common cleanup path.
+    // Track ownership before configuration so a failed direction change can still reset the pin
+    // during the single common cleanup path.
     esp_err_t result = gpio_reset_pin(gpio);
     if(result != ESP_OK) {
         return result;
@@ -194,19 +192,23 @@ esp_err_t kct_audio_controllers_initialize(kct_audio_controllers *controller,
         return ESP_ERR_INVALID_ARG;
     }
 
-    if(controller->initialized || controller->transmit_channel != NULL ||
-        controller->receive_channel != NULL || controller->amplifier_gpio_owned) {
-        return ESP_ERR_INVALID_STATE;
+    if(controller->initialized ||
+        controller->transmit_channel != NULL ||
+        controller->receive_channel != NULL ||
+        controller->amplifier_gpio_owned) {
+            return ESP_ERR_INVALID_STATE;
     }
 
-    // Even manual wiring can use the build profile's chip name to reject
-    // output assignments to input-only or unavailable target GPIOs.
-    const kct_device_configuration_active_profiles *profiles =
-        kct_device_configuration_get_profiles();
+    // Even manual wiring can use the build profile's chip name to reject output assignments to
+    // input-only or unavailable target GPIOs.
+    const kct_device_configuration_active_profiles *profiles = kct_device_configuration_get_profiles();
+
     const char *chip = profiles != NULL && profiles->display != NULL ?
         profiles->display->microcontroller_chip : NULL;
+
     kct_device_configuration_validation_status status =
         kct_device_configuration_validate_audio_profile(configuration, chip);
+
     if(status != KCT_DEVICE_CONFIGURATION_VALID) {
         return kct_audio_controllers_profile_error(status);
     }
@@ -219,8 +221,8 @@ esp_err_t kct_audio_controllers_initialize(kct_audio_controllers *controller,
         goto fail;
     }
 
-    // Allocate TX and RX together when full duplex is requested. Both share
-    // the same peripheral and standard-I2S clock/slot configuration.
+    // Allocate TX and RX together when full duplex is requested. Both share the same peripheral
+    // and standard-I2S clock/slot configuration.
     i2s_chan_config_t channel_config = I2S_CHANNEL_DEFAULT_CONFIG(configuration->i2s_port,
         I2S_ROLE_MASTER);
 
@@ -232,9 +234,9 @@ esp_err_t kct_audio_controllers_initialize(kct_audio_controllers *controller,
     channel_config.dma_frame_num = 480u;
     channel_config.dma_desc_num = 12u;
 
-    // If the producer falls behind, send silence instead of repeating old
-    // samples from a recycled TX DMA block. A true underrun still needs
-    // investigation; this flag only avoids audible stale-buffer repeats.
+    // If the producer falls behind, send silence instead of repeating old samples from a recycled
+    // TX DMA block. A true underrun still needs investigation; this flag only avoids audible
+    // stale-buffer repeats.
     channel_config.auto_clear_after_cb = true;
     result = i2s_new_channel(&channel_config, configuration->output_enabled ?
         &controller->transmit_channel : NULL, configuration->input_enabled ?
@@ -250,10 +252,8 @@ esp_err_t kct_audio_controllers_initialize(kct_audio_controllers *controller,
             .mclk = configuration->master_clock_gpio_number,
             .bclk = configuration->bit_clock_gpio_number,
             .ws = configuration->word_select_gpio_number,
-            .dout = configuration->output_enabled ?
-                configuration->data_out_gpio_number : I2S_GPIO_UNUSED,
-            .din = configuration->input_enabled ?
-                configuration->data_in_gpio_number : I2S_GPIO_UNUSED,
+            .dout = configuration->output_enabled ? configuration->data_out_gpio_number : I2S_GPIO_UNUSED,
+            .din = configuration->input_enabled ? configuration->data_in_gpio_number : I2S_GPIO_UNUSED,
             .invert_flags = {
                 .mclk_inv = false,
                 .bclk_inv = false,

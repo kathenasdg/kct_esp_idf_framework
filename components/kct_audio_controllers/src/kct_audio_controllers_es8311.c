@@ -25,10 +25,9 @@ static esp_err_t kct_audio_controllers_es8311_write_register(kct_audio_controlle
 }
 
 /// @brief Apply the 48 kHz/12.288 MHz MCLK, 16-bit Philips I2S setup.
-/// @details Clock and power settings follow the ES8311 reference driver.
-/// The DAC starts at zero volume; the caller explicitly selects a level.
-static esp_err_t kct_audio_controllers_es8311_start_codec(
-    kct_audio_controllers_es8311 *codec)
+/// @details Clock and power settings follow the ES8311 reference driver. The DAC starts at zero
+/// volume; the caller explicitly selects a level.
+static esp_err_t kct_audio_controllers_es8311_start_codec(kct_audio_controllers_es8311 *codec)
 {
     // Hardware reset followed by the ES8311 software power-on command.
     const uint8_t startup[][2] = {
@@ -71,13 +70,15 @@ esp_err_t kct_audio_controllers_es8311_initialize(kct_audio_controllers_es8311 *
     }
 
     // Reject formats unsupported by this explicitly clocked codec path.
-    if(!configuration->output_enabled || configuration->input_enabled ||
-        configuration->sample_rate_hertz != 48000u || configuration->bits_per_sample != 16u ||
+    if(!configuration->output_enabled ||
+        configuration->input_enabled ||
+        configuration->sample_rate_hertz != 48000u ||
+        configuration->bits_per_sample != 16u ||
         configuration->channels != 1u || configuration->codec_name == NULL ||
         strcmp(configuration->codec_name, "ES8311") != 0 ||
         configuration->master_clock_gpio_number < 0 ||
         configuration->amplifier_enable_gpio_number >= 0) {
-        return ESP_ERR_NOT_SUPPORTED;
+            return ESP_ERR_NOT_SUPPORTED;
     }
 
     codec->amplifier_expander = amplifier_expander;
@@ -137,10 +138,11 @@ esp_err_t kct_audio_controllers_es8311_initialize_from_build_profile(
 {
     const kct_device_configuration_active_profiles *profiles =
         kct_device_configuration_get_profiles();
-    if(profiles == NULL || profiles->display == NULL ||
+    if(profiles == NULL ||
+        profiles->display == NULL ||
         profiles->display->audio.codec_name == NULL ||
         strcmp(profiles->display->audio.codec_name, "ES8311") != 0) {
-        return ESP_ERR_NOT_SUPPORTED;
+            return ESP_ERR_NOT_SUPPORTED;
     }
 
     const kct_device_configuration_validation_status status =
@@ -165,15 +167,13 @@ esp_err_t kct_audio_controllers_es8311_set_volume( kct_audio_controllers_es8311 
         return ESP_ERR_INVALID_STATE;
     }
 
-    const uint8_t register_volume = (uint8_t)(percentage * 255u / 100u);
-    return kct_audio_controllers_es8311_write_register(codec,
-        0x32u, register_volume);
+    const uint8_t register_volume = percentage * 255u / 100u;
+    return kct_audio_controllers_es8311_write_register(codec, 0x32u, register_volume);
 }
 
 /// @brief Forward PCM samples without copying or retaining caller storage.
 esp_err_t kct_audio_controllers_es8311_write(kct_audio_controllers_es8311 *codec,
-    const uint8_t *pcm_bytes, size_t size_bytes, size_t *bytes_written,
-    uint32_t timeout_milliseconds)
+    const uint8_t *pcm_bytes, size_t size_bytes, size_t *bytes_written, uint32_t timeout_milliseconds)
 {
     if(codec == NULL || !codec->initialized) {
         return ESP_ERR_INVALID_STATE;
@@ -191,6 +191,7 @@ esp_err_t kct_audio_controllers_es8311_deinitialize(kct_audio_controllers_es8311
     }
 
     codec->initialized = false;
+
     esp_err_t first_error = ESP_OK;
     if(codec->amplifier_expander != NULL) {
         first_error = kct_io_expanders_tca9554_set_level(codec->amplifier_expander, 3u, false);

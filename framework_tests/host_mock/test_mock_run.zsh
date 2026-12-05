@@ -66,7 +66,7 @@ trap 'rm -rf -- "$build_dir"' EXIT HUP INT TERM
 # Shared strict GNU17 warning profile; all test applications compile host-side.
 cmake -DKCT_RESOURCE_OUTPUT="${build_dir}/generated" \
     -P "$root_dir/framework_tests/host_mock/generate_resource_configuration.cmake"
-compiler_flags=(-std=gnu17 -O1 -g -Wall -Wextra -Werror -Wpedantic
+compiler_flags=(-std=gnu17 -O1 -g -Wall -Wextra -Werror -Werror
     -I"${build_dir}/generated")
 
 # Sanitise the portable code without claiming target-driver coverage.

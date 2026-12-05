@@ -96,6 +96,6 @@ idf_component_register(
     PRIV_REQUIRES ${_kct_wireless_private_dependencies}
 )
 
-target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu17 -Wall -Wextra )
+target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu17 -Wall -Wextra -Werror)
 
 # End of file.

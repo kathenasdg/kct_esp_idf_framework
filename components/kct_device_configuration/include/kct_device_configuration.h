@@ -65,6 +65,27 @@ typedef enum {
     KCT_DEVICE_CONFIGURATION_INVALID_ARGUMENT
 } kct_device_configuration_validation_status;
 
+/// @brief A GPIO use which can be checked without changing hardware.
+typedef enum {
+    KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE = 0,
+    KCT_DEVICE_CONFIGURATION_PIN_I2C_DATA,
+    KCT_DEVICE_CONFIGURATION_PIN_I2C_CLOCK
+} kct_device_configuration_pin_role;
+
+/// @brief A pin and its readable owner name, without allocated memory.
+typedef struct {
+    gpio_num_t gpio;
+    kct_device_configuration_pin_role role;
+    const char *owner;
+} kct_device_configuration_pin_claim;
+
+/// @brief The first conflicting pair found in the requested hardware.
+typedef struct {
+    gpio_num_t gpio;
+    const char *first_owner;
+    const char *second_owner;
+} kct_device_configuration_pin_conflict;
+
 /// @brief Return the two profiles compiled into this firmware.
 /// @details The returned pointer refers to a static pair of generated configuration objects.
 /// Neither this function nor the profiles perform hardware discovery.
@@ -126,27 +147,6 @@ kct_device_configuration_validation_status kct_device_configuration_validate_mcu
 /// @note Does not discover the board, reserve GPIOs or test wiring electrically.
 kct_device_configuration_validation_status kct_device_configuration_validate_profiles(
     const kct_device_configuration_active_profiles *profiles, const char *detected_chip);
-
-/// @brief A GPIO use which can be checked without changing hardware.
-typedef enum {
-    KCT_DEVICE_CONFIGURATION_PIN_EXCLUSIVE = 0,
-    KCT_DEVICE_CONFIGURATION_PIN_I2C_DATA,
-    KCT_DEVICE_CONFIGURATION_PIN_I2C_CLOCK
-} kct_device_configuration_pin_role;
-
-/// @brief A pin and its readable owner name, without allocated memory.
-typedef struct {
-    gpio_num_t gpio;
-    kct_device_configuration_pin_role role;
-    const char *owner;
-} kct_device_configuration_pin_claim;
-
-/// @brief The first conflicting pair found in the requested hardware.
-typedef struct {
-    gpio_num_t gpio;
-    const char *first_owner;
-    const char *second_owner;
-} kct_device_configuration_pin_conflict;
 
 /// @brief Check a set of pin claims before connecting hardware.
 /// @details Matching I2C data or clock signals may share a bus. Other repeated pin numbers are
