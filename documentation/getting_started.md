@@ -35,8 +35,13 @@ derivatives.
 Each folder under `userland_test_applications/` is a separate project. All 14 projects include a
 `readme_build.txt` describing what they need and how to build them.
 
-`Hint:` I would start with `userland_test_applications/lvgl_colorworks` and after that
+`Hint:` If you are using a displa with MCU, I would start with
+`userland_test_applications/lvgl_colorworks` and after that
 `userland_test_applications/lvgl_gui_overkill`. Your third choice is all on you.
+
+If you are using an MCU board with no display, I would suggest the
+`microcontroller_detection_test` followed by the `mcu_controller_board_test`. Your third choice is
+all you.
 
 ## 3. Build the project
 
@@ -63,11 +68,17 @@ a saved description of the expected board, wiring and attached hardware. Follow 
 Connect the board to your computer, then run:
 
 ```sh
-idf.py -p PORT flash monitor
+idf.py -p PORT flash
+```
+
+to  flash the device and to reset and monitor output on the serial console, below.
+
+```sh
+idf.py -p PORT monitor
 ```
 
 Replace `PORT` with the serial port used by your board. For example, port names differ between
-macOS, Windows and Linux. `flash` transfers the program; `monitor` displays messages from it.
+macOS, Windows and Linux.
 
 ## 5. Try another project
 
